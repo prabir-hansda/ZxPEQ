@@ -1,0 +1,4 @@
+- Added full in-app APK download and update installer directly from the UPDATE AVAILABLE popup
+- Shows live MB/percentage progress bar, Cancel/Retry controls, and a Browser fallback link
+- Uses Android FileProvider + REQUEST_INSTALL_PACKAGES and automatically resumes install after granting "Install unknown apps"
+- Cleans up old downloaded APKs automatically from app cache

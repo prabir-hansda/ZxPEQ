@@ -13,8 +13,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pulseeq.studio.PulseEqApp
 import com.pulseeq.studio.data.AppUpdateInfo
+import com.pulseeq.studio.data.InstallLaunchResult
 import com.pulseeq.studio.data.UpdateChecker
+import com.pulseeq.studio.data.UpdateDownloadState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.io.File
 import com.pulseeq.studio.dsp.DspEngineStatus
 import com.pulseeq.studio.model.AudioPreset
 import com.pulseeq.studio.model.AudioSettings
@@ -60,6 +64,12 @@ class MainViewModel : ViewModel() {
     private val _checkingUpdate = MutableStateFlow(false)
     val checkingUpdate: StateFlow<Boolean> = _checkingUpdate.asStateFlow()
 
+    private val _updateDownloadState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
+    val updateDownloadState: StateFlow<UpdateDownloadState> = _updateDownloadState.asStateFlow()
+
+    private var downloadJob: Job? = null
+    private var pendingInstallFile: File? = null
+
     val builtInPresets: List<AudioPreset> = BuiltInPresets.all
     val mbcPresets: List<MbcPreset> = BuiltInPresets.mbcPresets
 
@@ -82,7 +92,89 @@ class MainViewModel : ViewModel() {
     }
 
     fun dismissUpdate() {
+        downloadJob?.cancel()
+        downloadJob = null
+        pendingInstallFile = null
+        _updateDownloadState.value = UpdateDownloadState.Idle
         _availableUpdate.value = null
+    }
+
+    fun startInAppUpdate(context: Context) {
+        val info = _availableUpdate.value ?: return
+        if (_updateDownloadState.value is UpdateDownloadState.Downloading) return
+        if (!info.downloadUrl.endsWith(".apk", ignoreCase = true) && !info.downloadUrl.contains("/releases/download/")) {
+            _updateDownloadState.value = UpdateDownloadState.Error("Direct APK not found in release. Use Browser.")
+            return
+        }
+        downloadJob?.cancel()
+        _updateDownloadState.value = UpdateDownloadState.Downloading(0f, 0L, info.fileSizeBytes)
+        val appCtx = context.applicationContext
+        downloadJob = viewModelScope.launch {
+            val result = UpdateChecker.downloadApk(appCtx, info) { downloaded, total ->
+                val pct = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else -1f
+                _updateDownloadState.value = UpdateDownloadState.Downloading(pct, downloaded, total)
+            }
+            result.onSuccess { file ->
+                val launchRes = UpdateChecker.launchInstaller(context, file)
+                when (launchRes) {
+                    InstallLaunchResult.STARTED -> {
+                        pendingInstallFile = null
+                        _updateDownloadState.value = UpdateDownloadState.ReadyToInstall(file, awaitingPermission = false)
+                        showMessage("Opening ZxPEQ installer...")
+                    }
+                    InstallLaunchResult.NEEDS_PERMISSION -> {
+                        pendingInstallFile = file
+                        _updateDownloadState.value = UpdateDownloadState.ReadyToInstall(file, awaitingPermission = true)
+                        showMessage("Allow \"Install unknown apps\" for ZxPEQ to finish update")
+                    }
+                    InstallLaunchResult.FAILED -> {
+                        _updateDownloadState.value = UpdateDownloadState.Error("Could not launch installer. Try Browser.")
+                    }
+                }
+            }.onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) {
+                    _updateDownloadState.value = UpdateDownloadState.Idle
+                } else {
+                    _updateDownloadState.value = UpdateDownloadState.Error(err.message ?: "Download failed")
+                }
+            }
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _updateDownloadState.value = UpdateDownloadState.Idle
+    }
+
+    fun installDownloadedUpdate(context: Context) {
+        val state = _updateDownloadState.value
+        val file = (state as? UpdateDownloadState.ReadyToInstall)?.file ?: pendingInstallFile ?: return
+        when (UpdateChecker.launchInstaller(context, file)) {
+            InstallLaunchResult.STARTED -> {
+                pendingInstallFile = null
+                _updateDownloadState.value = UpdateDownloadState.ReadyToInstall(file, awaitingPermission = false)
+            }
+            InstallLaunchResult.NEEDS_PERMISSION -> {
+                pendingInstallFile = file
+                _updateDownloadState.value = UpdateDownloadState.ReadyToInstall(file, awaitingPermission = true)
+                showMessage("Enable \"Allow from this source\" for ZxPEQ")
+            }
+            InstallLaunchResult.FAILED -> {
+                _updateDownloadState.value = UpdateDownloadState.Error("Could not launch installer. Try Browser.")
+            }
+        }
+    }
+
+    fun resumePendingInstallIfAllowed(context: Context) {
+        val file = pendingInstallFile ?: return
+        if (file.exists() && context.packageManager.canRequestPackageInstalls()) {
+            pendingInstallFile = null
+            val res = UpdateChecker.launchInstaller(context, file)
+            if (res == InstallLaunchResult.STARTED) {
+                _updateDownloadState.value = UpdateDownloadState.ReadyToInstall(file, awaitingPermission = false)
+            }
+        }
     }
 
     fun showMessage(msg: String) {

@@ -54,6 +54,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -82,6 +83,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pulseeq.studio.data.UpdateChecker
+import com.pulseeq.studio.data.UpdateDownloadState
 import com.pulseeq.studio.service.EqualizerService
 import com.pulseeq.studio.ui.MainViewModel
 import com.pulseeq.studio.ui.components.ZxPeqSplashScreen
@@ -95,6 +98,8 @@ import com.pulseeq.studio.ui.theme.StudioColors
 import com.pulseeq.studio.ui.theme.StudioFonts
 
 class MainActivity : ComponentActivity() {
+
+    private var activeViewModel: MainViewModel? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -117,6 +122,11 @@ class MainActivity : ComponentActivity() {
         ) {
             app.levelMeter.start(0)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        activeViewModel?.resumePendingInstallIfAllowed(this)
     }
 
     override fun onStop() {
@@ -164,7 +174,9 @@ class MainActivity : ComponentActivity() {
                 val activeSessions by vm.activeSessions.collectAsState()
                 val toast by vm.toastMessage.collectAsState()
                 val availableUpdate by vm.availableUpdate.collectAsState()
+                val updateDownloadState by vm.updateDownloadState.collectAsState()
                 val checkingUpdate by vm.checkingUpdate.collectAsState()
+                LaunchedEffect(vm) { activeViewModel = vm }
                 val snackbarHostState = remember { SnackbarHostState() }
                 var showSplash by remember { androidx.compose.runtime.mutableStateOf(true) }
                 var currentTab by remember { mutableIntStateOf(0) }
@@ -360,10 +372,24 @@ class MainActivity : ComponentActivity() {
                 }
                 }
 
-                // Retro Hi-Fi GitHub Auto-Update Popup
+                // Retro Hi-Fi GitHub Auto-Update Popup (In-App Download & Install)
                 availableUpdate?.let { upd ->
+                    val dlState = updateDownloadState
+                    val isDownloading = dlState is UpdateDownloadState.Downloading
+                    val sizeLabel = UpdateChecker.formatBytes(upd.fileSizeBytes)
+                    val openInBrowser: () -> Unit = {
+                        runCatching {
+                            val i = Intent(Intent.ACTION_VIEW, Uri.parse(upd.downloadUrl)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            context.startActivity(i)
+                        }
+                    }
+
                     AlertDialog(
-                        onDismissRequest = { vm.dismissUpdate() },
+                        onDismissRequest = {
+                            if (!isDownloading) vm.dismissUpdate()
+                        },
                         containerColor = StudioColors.SurfaceCard,
                         title = {
                             Row(
@@ -373,12 +399,17 @@ class MainActivity : ComponentActivity() {
                                 com.pulseeq.studio.ui.components.ZxPeqLogoBadge(size = 42.dp)
                                 Column {
                                     Text(
-                                        "UPDATE AVAILABLE",
+                                        text = when (dlState) {
+                                            is UpdateDownloadState.Downloading -> "DOWNLOADING UPDATE"
+                                            is UpdateDownloadState.ReadyToInstall -> "READY TO INSTALL"
+                                            is UpdateDownloadState.Error -> "DOWNLOAD ERROR"
+                                            UpdateDownloadState.Idle -> "UPDATE AVAILABLE"
+                                        },
                                         fontSize = 11.sp,
                                         fontFamily = StudioFonts.Mono,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.2.sp,
-                                        color = StudioColors.Emerald
+                                        color = if (dlState is UpdateDownloadState.Error) StudioColors.Coral else StudioColors.Emerald
                                     )
                                     Text(
                                         "ZxPEQ ${upd.latestVersion}",
@@ -393,49 +424,176 @@ class MainActivity : ComponentActivity() {
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
-                                    "Installed: ${upd.currentVersion}  →  Latest: ${upd.latestVersion}",
+                                    text = buildString {
+                                        append("${upd.currentVersion}  →  ${upd.latestVersion}")
+                                        if (sizeLabel.isNotEmpty()) append("  ·  $sizeLabel")
+                                    },
                                     fontSize = 11.sp,
                                     fontFamily = StudioFonts.Mono,
                                     color = StudioColors.Cyan
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(StudioColors.DialGlass)
-                                        .border(1.dp, StudioColors.SurfaceStroke, RoundedCornerShape(8.dp))
-                                        .padding(10.dp)
-                                ) {
-                                    Text(
-                                        text = upd.releaseNotes.take(400),
-                                        fontSize = 12.sp,
-                                        color = StudioColors.TextSecondary
-                                    )
+
+                                when (dlState) {
+                                    is UpdateDownloadState.Downloading -> {
+                                        val pctText = if (dlState.progress >= 0f) {
+                                            "${(dlState.progress * 100f).toInt()}%"
+                                        } else {
+                                            "..."
+                                        }
+                                        val dlText = buildString {
+                                            append(UpdateChecker.formatBytes(dlState.downloadedBytes).ifEmpty { "0 KB" })
+                                            if (dlState.totalBytes > 0L) {
+                                                append(" / ${UpdateChecker.formatBytes(dlState.totalBytes)}")
+                                            }
+                                            append("  ·  $pctText")
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(StudioColors.DialGlass)
+                                                .border(1.dp, StudioColors.SurfaceStroke, RoundedCornerShape(8.dp))
+                                                .padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            if (dlState.progress >= 0f) {
+                                                LinearProgressIndicator(
+                                                    progress = { dlState.progress },
+                                                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                                                    color = StudioColors.Cyan,
+                                                    trackColor = StudioColors.SurfaceStroke
+                                                )
+                                            } else {
+                                                LinearProgressIndicator(
+                                                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                                                    color = StudioColors.Cyan,
+                                                    trackColor = StudioColors.SurfaceStroke
+                                                )
+                                            }
+                                            Text(
+                                                text = dlText,
+                                                fontSize = 11.sp,
+                                                fontFamily = StudioFonts.Mono,
+                                                color = StudioColors.VuCream
+                                            )
+                                        }
+                                    }
+
+                                    is UpdateDownloadState.ReadyToInstall -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(StudioColors.DialGlass)
+                                                .border(1.dp, StudioColors.Emerald.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                                .padding(10.dp)
+                                        ) {
+                                            Text(
+                                                text = if (dlState.awaitingPermission) {
+                                                    "Download complete! Allow \"Install unknown apps\" for ZxPEQ and tap Install."
+                                                } else {
+                                                    "Download complete! Tap INSTALL NOW to update ZxPEQ."
+                                                },
+                                                fontSize = 12.sp,
+                                                color = StudioColors.TextSecondary
+                                            )
+                                        }
+                                    }
+
+                                    is UpdateDownloadState.Error -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(StudioColors.DialGlass)
+                                                .border(1.dp, StudioColors.Coral.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                                .padding(10.dp)
+                                        ) {
+                                            Text(
+                                                text = dlState.message,
+                                                fontSize = 12.sp,
+                                                color = StudioColors.VuCream
+                                            )
+                                        }
+                                    }
+
+                                    UpdateDownloadState.Idle -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(StudioColors.DialGlass)
+                                                .border(1.dp, StudioColors.SurfaceStroke, RoundedCornerShape(8.dp))
+                                                .padding(10.dp)
+                                        ) {
+                                            Text(
+                                                text = upd.releaseNotes.take(400),
+                                                fontSize = 12.sp,
+                                                color = StudioColors.TextSecondary
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         },
                         confirmButton = {
-                            Button(
-                                onClick = {
-                                    runCatching {
-                                        val i = Intent(Intent.ACTION_VIEW, Uri.parse(upd.downloadUrl)).apply {
-                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        }
-                                        context.startActivity(i)
+                            when (dlState) {
+                                is UpdateDownloadState.Downloading -> {
+                                    Button(
+                                        onClick = { vm.cancelUpdateDownload() },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = StudioColors.SurfaceStroke,
+                                            contentColor = StudioColors.VuCream
+                                        )
+                                    ) {
+                                        Text("CANCEL", fontFamily = StudioFonts.Mono, fontWeight = FontWeight.Bold)
                                     }
-                                    vm.dismissUpdate()
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = StudioColors.Cyan,
-                                    contentColor = StudioColors.Obsidian
-                                )
-                            ) {
-                                Text("DOWNLOAD", fontFamily = StudioFonts.Mono, fontWeight = FontWeight.Bold)
+                                }
+                                is UpdateDownloadState.ReadyToInstall -> {
+                                    Button(
+                                        onClick = { vm.installDownloadedUpdate(context) },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = StudioColors.Emerald,
+                                            contentColor = StudioColors.Obsidian
+                                        )
+                                    ) {
+                                        Text("INSTALL NOW", fontFamily = StudioFonts.Mono, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                is UpdateDownloadState.Error -> {
+                                    Button(
+                                        onClick = { vm.startInAppUpdate(context) },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = StudioColors.Cyan,
+                                            contentColor = StudioColors.Obsidian
+                                        )
+                                    ) {
+                                        Text("RETRY", fontFamily = StudioFonts.Mono, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                UpdateDownloadState.Idle -> {
+                                    Button(
+                                        onClick = { vm.startInAppUpdate(context) },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = StudioColors.Cyan,
+                                            contentColor = StudioColors.Obsidian
+                                        )
+                                    ) {
+                                        Text("UPDATE NOW", fontFamily = StudioFonts.Mono, fontWeight = FontWeight.Bold)
+                                    }
+                                }
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { vm.dismissUpdate() }) {
-                                Text("LATER", fontFamily = StudioFonts.Mono, color = StudioColors.TextSecondary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (!isDownloading) {
+                                    TextButton(onClick = openInBrowser) {
+                                        Text("BROWSER", fontFamily = StudioFonts.Mono, color = StudioColors.TextMuted)
+                                    }
+                                    TextButton(onClick = { vm.dismissUpdate() }) {
+                                        Text("LATER", fontFamily = StudioFonts.Mono, color = StudioColors.TextSecondary)
+                                    }
+                                }
                             }
                         }
                     )
