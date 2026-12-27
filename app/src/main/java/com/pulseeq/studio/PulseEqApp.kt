@@ -1,0 +1,172 @@
+package com.pulseeq.studio
+
+import android.app.Application
+import com.pulseeq.studio.data.PresetRepository
+import com.pulseeq.studio.dsp.AudioDeviceMonitor
+import com.pulseeq.studio.dsp.AudioDspEngine
+import com.pulseeq.studio.dsp.AudioLevelMeter
+import com.pulseeq.studio.model.AudioPreset
+import com.pulseeq.studio.model.AudioSettings
+import com.pulseeq.studio.model.BuiltInPresets
+import com.pulseeq.studio.model.DeviceProfile
+import com.pulseeq.studio.model.MediaTrackInfo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+class PulseEqApp : Application() {
+
+    lateinit var repository: PresetRepository
+        private set
+    lateinit var dspEngine: AudioDspEngine
+        private set
+    lateinit var levelMeter: AudioLevelMeter
+        private set
+    lateinit var deviceMonitor: AudioDeviceMonitor
+        private set
+
+    private val _settings = MutableStateFlow(AudioSettings())
+    val settings: StateFlow<AudioSettings> = _settings.asStateFlow()
+
+    private val _workingPreset = MutableStateFlow(BuiltInPresets.all.first())
+    val workingPreset: StateFlow<AudioPreset> = _workingPreset.asStateFlow()
+
+    private val _customPresets = MutableStateFlow<List<AudioPreset>>(emptyList())
+    val customPresets: StateFlow<List<AudioPreset>> = _customPresets.asStateFlow()
+
+    private val _devices = MutableStateFlow<List<DeviceProfile>>(emptyList())
+    val devices: StateFlow<List<DeviceProfile>> = _devices.asStateFlow()
+
+    private val _activeDeviceId = MutableStateFlow("speaker_internal")
+    val activeDeviceId: StateFlow<String> = _activeDeviceId.asStateFlow()
+
+    private val _nowPlaying = MutableStateFlow(MediaTrackInfo())
+    val nowPlaying: StateFlow<MediaTrackInfo> = _nowPlaying.asStateFlow()
+
+    private val _isAnyAudioPlaying = MutableStateFlow(false)
+    val isAnyAudioPlaying: StateFlow<Boolean> = _isAnyAudioPlaying.asStateFlow()
+
+    private val _activeAudioSessions = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val activeAudioSessions: StateFlow<Map<Int, String>> = _activeAudioSessions.asStateFlow()
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        repository = PresetRepository(this)
+        dspEngine = AudioDspEngine()
+        levelMeter = AudioLevelMeter()
+
+        _settings.value = repository.loadSettings()
+        _customPresets.value = repository.loadCustomPresets()
+        _workingPreset.value = repository.loadWorkingState()
+        _devices.value = repository.loadDevices()
+
+        deviceMonitor = AudioDeviceMonitor(this) { detected ->
+            _activeDeviceId.value = detected.id
+            val existing = _devices.value.toMutableList()
+            val idx = existing.indexOfFirst { it.id == detected.id }
+            val updatedList = if (idx >= 0) {
+                existing.mapIndexed { i, d -> d.copy(isConnected = i == idx) }
+            } else {
+                existing.map { it.copy(isConnected = false) } +
+                    DeviceProfile(
+                        id = detected.id,
+                        displayName = detected.name,
+                        kind = detected.kind,
+                        linkedPresetId = null,
+                        isConnected = true
+                    )
+            }
+            _devices.value = updatedList
+            repository.saveDevices(updatedList)
+
+            // Auto-switch preset linked to this newly active device
+            val linkedId = updatedList.firstOrNull { it.id == detected.id }?.linkedPresetId
+            if (linkedId != null && linkedId != _settings.value.activePresetId) {
+                val target = (BuiltInPresets.all + _customPresets.value).firstOrNull { it.id == linkedId }
+                if (target != null) {
+                    applyPreset(target)
+                }
+            }
+        }
+        deviceMonitor.start()
+    }
+
+    fun updateSettings(transform: (AudioSettings) -> AudioSettings) {
+        val prev = _settings.value
+        val next = transform(prev)
+        _settings.value = next
+        repository.saveSettings(next)
+        if (next.eqMasterEnabled) {
+            dspEngine.applyAll(_workingPreset.value, next)
+            if (!prev.eqMasterEnabled && next.onboardingDone) {
+                com.pulseeq.studio.service.EqualizerService.start(this)
+            }
+        } else {
+            levelMeter.stop()
+            dspEngine.applyAll(_workingPreset.value, next)
+        }
+    }
+
+    fun updateWorkingPreset(transform: (AudioPreset) -> AudioPreset) {
+        val next = transform(_workingPreset.value)
+        _workingPreset.value = next
+        repository.saveWorkingState(next)
+        dspEngine.applyAll(next, _settings.value)
+    }
+
+    fun applyPreset(preset: AudioPreset) {
+        _workingPreset.value = preset
+        val nextSettings = _settings.value.copy(activePresetId = preset.id)
+        _settings.value = nextSettings
+        repository.saveWorkingState(preset)
+        repository.saveSettings(nextSettings)
+        dspEngine.applyAll(preset, nextSettings)
+    }
+
+    fun setCustomPresets(list: List<AudioPreset>) {
+        _customPresets.value = list
+        repository.saveCustomPresets(list)
+    }
+
+    fun setDevices(list: List<DeviceProfile>) {
+        _devices.value = list
+        repository.saveDevices(list)
+    }
+
+    fun updateNowPlaying(info: MediaTrackInfo) {
+        _nowPlaying.value = info
+    }
+
+    fun setAnyAudioPlaying(playing: Boolean) {
+        _isAnyAudioPlaying.value = playing
+    }
+
+    fun registerAppSession(sessionId: Int, packageName: String) {
+        if (sessionId <= 0) return
+        val managed = _settings.value.managedAppPackages
+        if (managed.isNotEmpty() && packageName !in managed) return
+        _activeAudioSessions.value = _activeAudioSessions.value + (sessionId to packageName)
+        if (_settings.value.sessionMode == com.pulseeq.studio.model.SessionMode.APP_SESSION) {
+            dspEngine.attachToSession(sessionId, packageName, _workingPreset.value, _settings.value)
+        }
+    }
+
+    fun unregisterAppSession(sessionId: Int) {
+        _activeAudioSessions.value = _activeAudioSessions.value - sessionId
+    }
+
+    fun factoryReset() {
+        repository.clearAll()
+        _settings.value = AudioSettings(onboardingDone = true)
+        _customPresets.value = emptyList()
+        _workingPreset.value = BuiltInPresets.all.first()
+        _devices.value = repository.loadDevices()
+        dspEngine.applyAll(_workingPreset.value, _settings.value)
+    }
+
+    companion object {
+        lateinit var instance: PulseEqApp
+            private set
+    }
+}

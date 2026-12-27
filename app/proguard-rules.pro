@@ -1,0 +1,4 @@
+-keep class com.pulseeq.studio.model.** { *; }
+-keep class com.pulseeq.studio.PulseEqApp { *; }
+-keep class com.pulseeq.studio.service.** { *; }
+-keepattributes *Annotation*

@@ -1,0 +1,70 @@
+<div align="center">
+
+<img src="app/src/main/res/drawable-nodpi/zxpeq_logo.png" width="140" alt="ZxPEQ Logo" />
+
+# **ZxPEQ** — Retro Audio DSP Console
+
+**1979/80s Vintage Hi-Fi Styled System-Wide Android Equalizer & Mastering Rack**
+
+![Platform](https://img.shields.io/badge/Android-10%2B%20(API%2029%2B)-FFB03A?style=for-the-badge&logo=android&logoColor=14100D)
+![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20M3-59E88A?style=for-the-badge&logo=kotlin&logoColor=14100D)
+![Ads](https://img.shields.io/badge/Ads%20%26%20Trackers-ZERO-5CE0C8?style=for-the-badge)
+[![Release](https://img.shields.io/github/v/release/prabir-hansda/ZxPEQ?style=for-the-badge&color=FFB03A)](https://github.com/prabir-hansda/ZxPEQ/releases/latest)
+
+**Created & Developed by [Prabir Hansda](https://github.com/prabir-hansda)**
+
+[Download Latest APK](https://github.com/prabir-hansda/ZxPEQ/releases/latest) · [Report Issue](https://github.com/prabir-hansda/ZxPEQ/issues) · [Support on PayPal](https://paypal.me/PRABIRHANSDA)
+
+</div>
+
+---
+
+## Features
+
+- **Retro 80s Hi-Fi Hardware UI** — Walnut wood side cheeks, brushed bronze anodized faceplates, brass corner screws, warm tungsten amber & phosphor green CRT scope, custom `ZxPEQ` photorealistic launcher icon & smooth animated splash screen.
+- **Real Dual Analog Meters**
+  - **Left Meter (`VOLUME`)** — Tracks live Android `STREAM_MUSIC` volume (drag directly to adjust).
+  - **Right Meter (`MUSIC VU`)** — Reacts live to actual playing music amplitude via Android's `Visualizer` API with studio soft-knee calibration.
+- **5 / 10 / 13 / 21-Band Graphic EQ**
+  - Segmented LED ladder bars with smooth **draw-across-to-paint** curve gesture, **pinch-to-zoom**, double-tap reset, vertical zoom, expand/collapse, and Dry/Wet `MIX` ring.
+- **Full Mastering Rack (`RACK`)**
+  - **4-Band Parametric EQ (LF / LMF / HMF / HF)** with draggable Ultracurve response editor.
+  - **3D Surround & Bass Boost System (BBS)** with toggles & rotary strength knobs.
+  - **3-Band Multiband Compressor (MBC)** with draggable **XO1 / XO2** crossovers & 8 built-in MBC presets.
+  - **Master Limiter** & **Volume / Stereo L/R Balance**.
+- **Universal Auto-Detect Cassette Deck**
+  - Auto-detects songs from **any** music/video app (Spotify, YouTube Music, Metrolist, YouTube, VLC, Chrome, etc.) with album art, live seek bar, player switcher, and swipe-to-skip gestures.
+- **Presets & Device Auto-Profiles (`TAPES`)**
+  - 26 built-in presets, custom save/update/rename/delete/reorder, clipboard JSON share/import, full backup & restore.
+  - Auto-detects Speaker, Wired, Bluetooth, USB DAC and auto-switches linked presets.
+- **Smart Foreground Notification**
+  - Shows silently while EQ is **ON** (`Turn Off EQ` quick button). Automatically disappears when EQ is **OFF**.
+- **Built-in GitHub Auto-Update Checker**
+  - Automatically checks `prabir-hansda/ZxPEQ` GitHub Releases on launch and shows a retro **Update Available** popup when a newer version is released. Also available manually under **SETUP → Check for Updates**.
+
+---
+
+## Tech Stack
+
+- **Language:** Kotlin 2.1.20
+- **UI:** Jetpack Compose + Material 3 + custom Canvas hardware controls
+- **Audio DSP:** Android `DynamicsProcessing`, `BassBoost`, `Virtualizer`, `LoudnessEnhancer`, `Visualizer`
+- **Package ID:** `com.zxpeq.app`
+- **Min SDK:** Android 10 (API 29) · **Target SDK:** API 35
+
+---
+
+## Build from Source
+
+```bash
+git clone https://github.com/prabir-hansda/ZxPEQ.git
+cd ZxPEQ
+gradle assembleRelease
+```
+
+---
+
+## Support the Developer
+
+- **GitHub:** [github.com/prabir-hansda](https://github.com/prabir-hansda)
+- **PayPal:** [paypal.me/PRABIRHANSDA](https://paypal.me/PRABIRHANSDA)

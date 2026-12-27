@@ -1,0 +1,54 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Warm backlit dial glass circle -->
+    <path
+        android:fillColor="#2B1F11"
+        android:strokeColor="#A8895A"
+        android:strokeWidth="1.8"
+        android:pathData="M54,54m-29,0a29,29 0,1 1,58 0a29,29 0,1 1,-58 0" />
+
+    <!-- Top VU meter amber arc -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F3E4C2"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M34,47 A22,22 0 0,1 67,36" />
+    <!-- Peak red arc segment -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF4D3D"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M67,36 A22,22 0 0,1 74,47" />
+
+    <!-- Stylized Retro LED EQ Bars inside dial -->
+    <path android:fillColor="#59E88A" android:pathData="M35,58h5v10h-5z" />
+    <path android:fillColor="#FFB03A" android:pathData="M43,51h5v17h-5z" />
+    <path android:fillColor="#FF4D3D" android:pathData="M43,47h5v3h-5z" />
+    <path android:fillColor="#FFB03A" android:pathData="M51.5,55h5v13h-5z" />
+    <path android:fillColor="#FFB03A" android:pathData="M60,48h5v20h-5z" />
+    <path android:fillColor="#FF4D3D" android:pathData="M60,43h5v3.5h-5z" />
+    <path android:fillColor="#59E88A" android:pathData="M68,57h5v11h-5z" />
+
+    <!-- Glowing analog needle pointer -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFE7B0"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,73 L63,40" />
+    <!-- Brass pivot screw -->
+    <path
+        android:fillColor="#FFB03A"
+        android:pathData="M54,73m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+
+    <!-- Corner brass screw heads -->
+    <path android:fillColor="#A8895A" android:pathData="M24,24m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:fillColor="#A8895A" android:pathData="M84,24m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:fillColor="#A8895A" android:pathData="M24,84m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:fillColor="#A8895A" android:pathData="M84,84m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+</vector>
