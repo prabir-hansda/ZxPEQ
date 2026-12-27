@@ -49,6 +49,7 @@ import com.pulseeq.studio.ui.components.PeqInteractiveCanvas
 import com.pulseeq.studio.ui.components.RotaryKnob
 import com.pulseeq.studio.ui.components.StudioCard
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 import kotlin.math.roundToInt
 
 @Composable
@@ -85,7 +86,7 @@ fun DynamicsScreen(
             Text(
                 text = "DYNAMICS & MASTER RACK",
                 fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = StudioFonts.Mono,
                 letterSpacing = 1.6.sp,
                 color = StudioColors.Amber
             )
@@ -138,7 +139,7 @@ fun DynamicsScreen(
                             Text(
                                 text = b.label,
                                 fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = StudioFonts.Mono,
                                 fontWeight = FontWeight.Bold,
                                 color = if (sel) StudioColors.Obsidian else StudioColors.TextSecondary
                             )
@@ -304,7 +305,7 @@ fun DynamicsScreen(
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("XO1 Low↔Mid", fontSize = 10.sp, color = StudioColors.TextSecondary)
-                        Text("${xo1.roundToInt()} Hz", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = StudioColors.Amber)
+                        Text("${xo1.roundToInt()} Hz", fontSize = 10.sp, fontFamily = StudioFonts.Mono, color = StudioColors.Amber)
                     }
                     Slider(
                         value = xo1,
@@ -315,7 +316,7 @@ fun DynamicsScreen(
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("XO2 Mid↔High", fontSize = 10.sp, color = StudioColors.TextSecondary)
-                        Text("${formatFreq(xo2)} Hz", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = StudioColors.Amber)
+                        Text("${formatFreq(xo2)} Hz", fontSize = 10.sp, fontFamily = StudioFonts.Mono, color = StudioColors.Amber)
                     }
                     Slider(
                         value = xo2,
@@ -342,7 +343,7 @@ fun DynamicsScreen(
                             Text(
                                 text = band.label.uppercase(),
                                 fontSize = 10.sp,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = StudioFonts.Mono,
                                 fontWeight = FontWeight.Bold,
                                 color = if (sel) StudioColors.Obsidian else StudioColors.TextSecondary
                             )

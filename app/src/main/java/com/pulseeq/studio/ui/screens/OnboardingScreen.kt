@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 
 @Composable
 fun OnboardingScreen(onFinish: () -> Unit) {
@@ -62,9 +63,9 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             Text(
                 text = "ZxPEQ",
                 fontSize = 32.sp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                fontFamily = StudioFonts.Display,
                 letterSpacing = 3.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Normal,
                 color = StudioColors.VuCream
             )
             Spacer(Modifier.height(8.dp))

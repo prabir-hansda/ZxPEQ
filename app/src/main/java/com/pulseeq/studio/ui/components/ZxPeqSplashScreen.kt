@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pulseeq.studio.R
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 import kotlinx.coroutines.delay
 
 /**
@@ -135,19 +136,19 @@ fun ZxPeqSplashScreen(onFinished: () -> Unit) {
                 ) {
                     Text(
                         text = "ZxPEQ",
-                        fontSize = 32.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 5.sp,
+                        fontSize = 34.sp,
+                        fontFamily = StudioFonts.Display,
+                        fontWeight = FontWeight.Normal,
+                        letterSpacing = 4.sp,
                         color = StudioColors.VuCream
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(
                         text = "RETRO AUDIO DSP CONSOLE",
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 2.4.sp,
+                        fontSize = 9.sp,
+                        fontFamily = StudioFonts.Engraved,
+                        fontWeight = FontWeight.Normal,
+                        letterSpacing = 2.0.sp,
                         color = StudioColors.Cyan
                     )
                 }

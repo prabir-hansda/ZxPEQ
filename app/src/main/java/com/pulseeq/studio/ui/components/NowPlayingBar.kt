@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.pulseeq.studio.model.MediaTrackInfo
 import com.pulseeq.studio.service.MediaMonitorService
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -148,7 +149,7 @@ fun NowPlayingBar(
                         else -> "AUTO-SYNC CASSETTE DECK"
                     },
                     fontSize = 9.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.9.sp,
                     color = accent
@@ -168,14 +169,14 @@ fun NowPlayingBar(
                 Text(
                     text = "${fmtMs(track.positionMs)} / ${fmtMs(track.durationMs)}",
                     fontSize = 9.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     color = StudioColors.VuCream.copy(alpha = 0.8f)
                 )
             } else {
                 Text(
                     text = "◄ SWIPE TO SKIP ►",
                     fontSize = 8.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     color = StudioColors.TextMuted
                 )
             }
@@ -296,7 +297,7 @@ fun NowPlayingBar(
                 Text(
                     text = "TAP TO ENABLE AUTO-DETECT FOR ALL MUSIC APPS",
                     fontSize = 9.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.6.sp,
                     color = StudioColors.VuCream

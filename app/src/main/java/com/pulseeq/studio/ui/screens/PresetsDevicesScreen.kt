@@ -63,6 +63,7 @@ import com.pulseeq.studio.model.DeviceKind
 import com.pulseeq.studio.model.DeviceProfile
 import com.pulseeq.studio.ui.components.StudioCard
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 
 @Composable
 fun PresetsDevicesScreen(
@@ -113,7 +114,7 @@ fun PresetsDevicesScreen(
         Text(
             text = "LIBRARY & AUTO-PROFILES",
             fontSize = 10.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = StudioFonts.Mono,
             letterSpacing = 1.6.sp,
             color = StudioColors.Cyan
         )
@@ -250,7 +251,7 @@ fun PresetsDevicesScreen(
                                     if (p.mbcEnabled) add("MBC")
                                     if (p.peqEnabled) add("PEQ")
                                 }.joinToString(" · ")
-                                Text(flags, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = StudioColors.TextMuted)
+                                Text(flags, fontSize = 10.sp, fontFamily = StudioFonts.Mono, color = StudioColors.TextMuted)
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -331,7 +332,7 @@ fun PresetsDevicesScreen(
                                         Text(dev.displayName, color = StudioColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                         if (dev.isConnected) {
                                             Spacer(Modifier.width(6.dp))
-                                            Text("ACTIVE", fontSize = 9.sp, fontFamily = FontFamily.Monospace, color = StudioColors.Emerald, fontWeight = FontWeight.Bold)
+                                            Text("ACTIVE", fontSize = 9.sp, fontFamily = StudioFonts.Mono, color = StudioColors.Emerald, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                     Text("${dev.kind.label} · Preset: $linkedName", fontSize = 11.sp, color = StudioColors.TextSecondary)

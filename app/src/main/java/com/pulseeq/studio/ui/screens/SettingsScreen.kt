@@ -65,6 +65,7 @@ import com.pulseeq.studio.service.MediaMonitorService
 import com.pulseeq.studio.ui.components.AudioPipelineDiagram
 import com.pulseeq.studio.ui.components.StudioCard
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 
 @Composable
 fun SettingsScreen(
@@ -102,7 +103,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column {
-            Text("CONFIGURATION", fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.6.sp, color = StudioColors.Cyan)
+            Text("CONFIGURATION", fontSize = 10.sp, fontFamily = StudioFonts.Mono, letterSpacing = 1.6.sp, color = StudioColors.Cyan)
             Text("Audio Engine & Settings", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = StudioColors.TextPrimary)
         }
 
@@ -130,7 +131,7 @@ fun SettingsScreen(
                     Text(
                         "Attached sessions: ${activeSessions.entries.joinToString { "${it.value} (#${it.key})" }}",
                         fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = StudioFonts.Mono,
                         color = StudioColors.Emerald
                     )
                 }
@@ -152,7 +153,7 @@ fun SettingsScreen(
                         FilterChip(
                             selected = sel,
                             onClick = { onUpdateSetting { it.copy(bufferPrecisionIndex = idx) } },
-                            label = { Text(lbl, fontSize = 11.sp, fontFamily = FontFamily.Monospace) },
+                            label = { Text(lbl, fontSize = 11.sp, fontFamily = StudioFonts.Mono) },
                             modifier = Modifier.weight(1f),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = StudioColors.Amber,
@@ -346,7 +347,7 @@ fun SettingsScreen(
                         fontSize = 12.sp,
                         color = StudioColors.TextSecondary
                     )
-                    Text(grantCmd, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = StudioColors.Cyan)
+                    Text(grantCmd, fontSize = 10.sp, fontFamily = StudioFonts.Mono, color = StudioColors.Cyan)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             copyToClip(context, grantCmd)
@@ -376,7 +377,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(180.dp),
-                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = StudioFonts.Mono, fontSize = 10.sp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
@@ -416,8 +417,8 @@ fun SettingsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     com.pulseeq.studio.ui.components.ZxPeqLogoBadge(size = 44.dp)
                     Column {
-                        Text("ZxPEQ", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = StudioColors.VuCream)
-                        Text("v${BuildConfig.VERSION_NAME} · Retro Audio DSP", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = StudioColors.Cyan)
+                        Text("ZxPEQ", fontFamily = StudioFonts.Display, fontWeight = FontWeight.Normal, fontSize = 20.sp, color = StudioColors.VuCream)
+                        Text("v${BuildConfig.VERSION_NAME} · Retro Audio DSP", fontSize = 11.sp, fontFamily = StudioFonts.Mono, color = StudioColors.Cyan)
                     }
                 }
             },
@@ -435,7 +436,7 @@ fun SettingsScreen(
                         Text(
                             "CREATOR & DEVELOPER",
                             fontSize = 9.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = StudioFonts.Mono,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.2.sp,
                             color = StudioColors.ScrewBrass
@@ -472,7 +473,7 @@ private fun SectionLabel(text: String) {
     Text(
         text = text,
         fontSize = 10.sp,
-        fontFamily = FontFamily.Monospace,
+        fontFamily = StudioFonts.Mono,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.2.sp,
         color = StudioColors.Cyan
@@ -562,7 +563,7 @@ private fun CreatorSocialRow(context: Context) {
             Text(
                 text = "GitHub",
                 fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = StudioFonts.Mono,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFFF0F6FC)
             )
@@ -587,7 +588,7 @@ private fun CreatorSocialRow(context: Context) {
             Text(
                 text = "PayPal",
                 fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = StudioFonts.Mono,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFFFFFFFF)
             )

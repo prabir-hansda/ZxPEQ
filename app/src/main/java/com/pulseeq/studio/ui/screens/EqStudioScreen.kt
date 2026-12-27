@@ -66,6 +66,7 @@ import com.pulseeq.studio.ui.components.RotaryKnob
 import com.pulseeq.studio.ui.components.StudioCard
 import com.pulseeq.studio.ui.components.ZxPeqLogoBadge
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 import kotlin.math.abs
 
 @Composable
@@ -141,9 +142,9 @@ fun EqStudioScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "ZxPEQ  ·  STEREO EQUALIZER",
-                        fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.2.sp,
+                        fontSize = 8.sp,
+                        fontFamily = StudioFonts.Engraved,
+                        letterSpacing = 1.0.sp,
                         color = StudioColors.ScrewBrass,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -154,9 +155,9 @@ fun EqStudioScreen(
                     ) {
                         Text(
                             text = preset.name.uppercase(),
-                            fontSize = 16.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            fontFamily = StudioFonts.Display,
+                            fontWeight = FontWeight.Normal,
                             color = StudioColors.VuCream,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -244,7 +245,7 @@ fun EqStudioScreen(
                 Text(
                     text = if (masterOn) "${settings.sessionMode.label.uppercase()} · ${dspStatus.pipelineSummary}" else "BYPASS MODE",
                     fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     fontWeight = FontWeight.Bold,
                     color = if (masterOn) StudioColors.Emerald else StudioColors.Coral,
                     maxLines = 1,
@@ -253,7 +254,7 @@ fun EqStudioScreen(
                 Text(
                     text = "${activeDevice?.displayName ?: "Internal Speaker"} · ${if (isPlaying) "SIGNAL DETECTED" else "STANDBY"}",
                     fontSize = 9.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     color = StudioColors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -291,7 +292,7 @@ fun EqStudioScreen(
                                     Text(
                                         text = "${mode.bandCount}B",
                                         fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = StudioFonts.Mono,
                                         fontWeight = FontWeight.Bold
                                     )
                                 },
@@ -355,7 +356,7 @@ fun EqStudioScreen(
                 Text(
                     text = "DRAW ACROSS TO PAINT CURVE · PINCH TO ZOOM · DOUBLE-TAP RESET",
                     fontSize = 8.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     letterSpacing = 0.5.sp,
                     color = StudioColors.TextMuted
                 )
@@ -483,7 +484,7 @@ private fun RetroSwitchPill(
         Text(
             text = label,
             fontSize = 9.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = StudioFonts.Mono,
             fontWeight = FontWeight.Bold,
             color = if (active) color else StudioColors.TextMuted
         )

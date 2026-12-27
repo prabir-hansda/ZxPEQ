@@ -6,9 +6,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.pulseeq.studio.R
 
 /**
  * 1979 Vintage Hi-Fi Receiver & Studio Rack Palette
@@ -43,6 +45,36 @@ object StudioColors {
     val TextMuted = Color(0xFF7A6A57)       // Subtle tick label
 }
 
+/**
+ * Custom bundled OFL 1980s Hi-Fi retro typography:
+ * - Display: Audiowide (iconic chrome/audio faceplate wordmark)
+ * - Body:    Chakra Petch (geometric chamfered retro-tech UI)
+ * - Mono:    Share Tech Mono (authentic VFD / oscilloscope numeric readouts)
+ */
+object StudioFonts {
+    val Display = FontFamily(
+        Font(R.font.audiowide_regular, FontWeight.Normal),
+        Font(R.font.audiowide_regular, FontWeight.Bold),
+        Font(R.font.audiowide_regular, FontWeight.ExtraBold)
+    )
+    val Engraved = FontFamily(
+        Font(R.font.michroma_regular, FontWeight.Normal),
+        Font(R.font.michroma_regular, FontWeight.Bold)
+    )
+    val Body = FontFamily(
+        Font(R.font.chakra_petch_regular, FontWeight.Normal),
+        Font(R.font.chakra_petch_medium, FontWeight.Medium),
+        Font(R.font.chakra_petch_semibold, FontWeight.SemiBold),
+        Font(R.font.chakra_petch_bold, FontWeight.Bold)
+    )
+    val Mono = FontFamily(
+        Font(R.font.share_tech_mono, FontWeight.Normal),
+        Font(R.font.share_tech_mono, FontWeight.Medium),
+        Font(R.font.share_tech_mono, FontWeight.SemiBold),
+        Font(R.font.share_tech_mono, FontWeight.Bold)
+    )
+}
+
 private val RetroPalette = darkColorScheme(
     primary = StudioColors.Cyan,
     onPrimary = StudioColors.Obsidian,
@@ -61,38 +93,71 @@ private val RetroPalette = darkColorScheme(
 
 private val RetroTypography = Typography(
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Bold,
+        fontFamily = StudioFonts.Display,
+        fontWeight = FontWeight.Normal,
         fontSize = 20.sp,
-        letterSpacing = 0.6.sp,
-        color = StudioColors.TextPrimary
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Bold,
-        fontSize = 13.sp,
         letterSpacing = 0.8.sp,
         color = StudioColors.TextPrimary
     ),
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
+    titleLarge = TextStyle(
+        fontFamily = StudioFonts.Display,
+        fontWeight = FontWeight.Normal,
+        fontSize = 18.sp,
         letterSpacing = 0.7.sp,
+        color = StudioColors.TextPrimary
+    ),
+    titleMedium = TextStyle(
+        fontFamily = StudioFonts.Body,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        letterSpacing = 0.5.sp,
+        color = StudioColors.TextPrimary
+    ),
+    titleSmall = TextStyle(
+        fontFamily = StudioFonts.Body,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        letterSpacing = 0.4.sp,
+        color = StudioColors.TextPrimary
+    ),
+    labelLarge = TextStyle(
+        fontFamily = StudioFonts.Body,
+        fontWeight = FontWeight.Bold,
+        fontSize = 12.sp,
+        letterSpacing = 0.7.sp,
+        color = StudioColors.TextPrimary
+    ),
+    labelMedium = TextStyle(
+        fontFamily = StudioFonts.Mono,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.sp,
+        letterSpacing = 0.6.sp,
         color = StudioColors.TextSecondary
     ),
     labelSmall = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Medium,
+        fontFamily = StudioFonts.Mono,
+        fontWeight = FontWeight.Normal,
         fontSize = 9.sp,
-        letterSpacing = 0.6.sp,
+        letterSpacing = 0.5.sp,
         color = StudioColors.TextMuted
     ),
+    bodyLarge = TextStyle(
+        fontFamily = StudioFonts.Body,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        color = StudioColors.TextPrimary
+    ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = StudioFonts.Body,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         color = StudioColors.TextSecondary
+    ),
+    bodySmall = TextStyle(
+        fontFamily = StudioFonts.Body,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.sp,
+        color = StudioColors.TextMuted
     )
 )
 

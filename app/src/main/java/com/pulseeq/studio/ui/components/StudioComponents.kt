@@ -64,6 +64,7 @@ import com.pulseeq.studio.model.AudioPreset
 import com.pulseeq.studio.model.PeqBand
 import com.pulseeq.studio.model.formatFreq
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -321,7 +322,7 @@ private fun AnalogMeterFace(
             Text(
                 text = title,
                 fontSize = 8.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = StudioFonts.Mono,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.9.sp,
                 color = if (powered) StudioColors.VuCream.copy(alpha = 0.88f) else StudioColors.TextMuted
@@ -329,7 +330,7 @@ private fun AnalogMeterFace(
             Text(
                 text = valueText,
                 fontSize = 9.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = StudioFonts.Mono,
                 fontWeight = FontWeight.Bold,
                 color = if (powered) accent else StudioColors.TextMuted,
                 modifier = Modifier.padding(end = 10.dp)
@@ -367,7 +368,7 @@ fun ModuleToggleHeader(
                     text = title.uppercase(),
                     color = StudioColors.TextPrimary,
                     fontSize = 13.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.7.sp
                 )
@@ -545,7 +546,7 @@ fun RotaryKnob(
             text = valueText,
             color = if (enabled) accentColor else StudioColors.TextMuted,
             fontSize = 10.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = StudioFonts.Mono,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )
@@ -553,7 +554,7 @@ fun RotaryKnob(
             text = label.uppercase(),
             color = StudioColors.TextSecondary,
             fontSize = 9.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = StudioFonts.Mono,
             letterSpacing = 0.7.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -601,11 +602,11 @@ fun DryWetRing(
         }
         Spacer(Modifier.width(7.dp))
         Column {
-            Text("MIX", fontSize = 8.sp, fontFamily = FontFamily.Monospace, color = StudioColors.TextMuted, letterSpacing = 0.8.sp)
+            Text("MIX", fontSize = 8.sp, fontFamily = StudioFonts.Mono, color = StudioColors.TextMuted, letterSpacing = 0.8.sp)
             Text(
                 "$pct%",
                 fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = StudioFonts.Mono,
                 fontWeight = FontWeight.Bold,
                 color = StudioColors.Cyan
             )
@@ -659,7 +660,7 @@ fun InteractiveRetroEqBank(
                         else -> StudioColors.TextMuted
                     },
                     fontSize = if (frequencies.size >= 13) 7.sp else 9.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
@@ -808,7 +809,7 @@ fun InteractiveRetroEqBank(
                     text = if (show) formatFreq(freq) else "",
                     color = StudioColors.TextSecondary,
                     fontSize = if (frequencies.size >= 13) 7.sp else 9.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
@@ -1060,7 +1061,7 @@ fun AudioPipelineDiagram(
                 Text(
                     text = label,
                     fontSize = 8.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = StudioFonts.Mono,
                     fontWeight = FontWeight.Bold,
                     color = if (active) color else StudioColors.TextMuted
                 )

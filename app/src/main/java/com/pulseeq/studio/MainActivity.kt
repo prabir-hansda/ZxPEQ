@@ -92,6 +92,7 @@ import com.pulseeq.studio.ui.screens.PresetsDevicesScreen
 import com.pulseeq.studio.ui.screens.SettingsScreen
 import com.pulseeq.studio.ui.theme.PulseEqTheme
 import com.pulseeq.studio.ui.theme.StudioColors
+import com.pulseeq.studio.ui.theme.StudioFonts
 
 class MainActivity : ComponentActivity() {
 
@@ -348,7 +349,7 @@ class MainActivity : ComponentActivity() {
                                     Text(
                                         "UPDATE AVAILABLE",
                                         fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = StudioFonts.Mono,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.2.sp,
                                         color = StudioColors.Emerald
@@ -356,7 +357,7 @@ class MainActivity : ComponentActivity() {
                                     Text(
                                         "ZxPEQ ${upd.latestVersion}",
                                         fontSize = 18.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = StudioFonts.Mono,
                                         fontWeight = FontWeight.Bold,
                                         color = StudioColors.VuCream
                                     )
@@ -368,7 +369,7 @@ class MainActivity : ComponentActivity() {
                                 Text(
                                     "Installed: ${upd.currentVersion}  →  Latest: ${upd.latestVersion}",
                                     fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = StudioFonts.Mono,
                                     color = StudioColors.Cyan
                                 )
                                 Box(
@@ -403,12 +404,12 @@ class MainActivity : ComponentActivity() {
                                     contentColor = StudioColors.Obsidian
                                 )
                             ) {
-                                Text("DOWNLOAD", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                                Text("DOWNLOAD", fontFamily = StudioFonts.Mono, fontWeight = FontWeight.Bold)
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { vm.dismissUpdate() }) {
-                                Text("LATER", fontFamily = FontFamily.Monospace, color = StudioColors.TextSecondary)
+                                Text("LATER", fontFamily = StudioFonts.Mono, color = StudioColors.TextSecondary)
                             }
                         }
                     )
@@ -513,7 +514,7 @@ private fun CompactRetroBottomBar(
                     Text(
                         text = label,
                         fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = StudioFonts.Mono,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         letterSpacing = 0.6.sp,
                         color = textColor,
