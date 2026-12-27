@@ -94,23 +94,12 @@ fun OnboardingScreen(onFinish: () -> Unit) {
             FeatureBullet(
                 icon = Icons.Rounded.NotificationsActive,
                 color = StudioColors.Emerald,
-                title = "Silent Persistent Engine",
-                desc = "Runs reliably in the background with optional Notification Listener for Spotify & YT Music."
+                title = "Silent & Play-Protect Friendly",
+                desc = "Zero sensitive Notification Access required. Global media keys & live VU work out of the box."
             )
 
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Rounded.NotificationsActive, null, modifier = Modifier.size(16.dp), tint = StudioColors.Cyan)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Media Access", fontSize = 11.sp, color = StudioColors.TextPrimary)
-                }
                 OutlinedButton(
                     onClick = {
                         runCatching {
@@ -119,12 +108,12 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                             )
                         }
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Rounded.BatteryChargingFull, null, modifier = Modifier.size(16.dp), tint = StudioColors.Amber)
                     Spacer(Modifier.width(6.dp))
-                    Text("Unrestricted", fontSize = 11.sp, color = StudioColors.TextPrimary)
+                    Text("Set Battery Unrestricted", fontSize = 12.sp, color = StudioColors.TextPrimary)
                 }
             }
         }

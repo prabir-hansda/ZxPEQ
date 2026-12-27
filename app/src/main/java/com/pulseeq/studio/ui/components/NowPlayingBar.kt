@@ -90,7 +90,6 @@ fun NowPlayingBar(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val hasAccess = track.hasMediaAccess || MediaMonitorService.isPermissionGranted(context)
     val activelyPlaying = track.isPlaying || isAnyAudioPlaying
     val accent = if (isHiResRadioMode) StudioColors.Amber else StudioColors.Cyan
 
@@ -280,29 +279,15 @@ fun NowPlayingBar(
             )
         }
 
-        // One-tap permission banner so auto-detection works for EVERY app
-        if (!hasAccess) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(StudioColors.Amber.copy(alpha = 0.16f))
-                    .border(1.dp, StudioColors.Amber.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
-                    .clickable {
-                        runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                    }
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "TAP TO ENABLE AUTO-DETECT FOR ALL MUSIC APPS",
-                    fontSize = 9.sp,
-                    fontFamily = StudioFonts.Mono,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp,
-                    color = StudioColors.VuCream
-                )
-            }
+        // Clean Play-Protect-safe cassette deck footer (no Notification Listener required)
+        if (activelyPlaying && track.sourceApp.isBlank()) {
+            Text(
+                text = "LIVE AUDIO DETECTED · MEDIA KEYS ACTIVE",
+                fontSize = 8.sp,
+                fontFamily = StudioFonts.Mono,
+                letterSpacing = 0.6.sp,
+                color = StudioColors.Emerald
+            )
         }
     }
 }

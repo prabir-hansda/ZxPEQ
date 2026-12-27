@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.media.audiofx.AudioEffect
 import com.pulseeq.studio.PulseEqApp
-import com.pulseeq.studio.model.MediaTrackInfo
 
 class MediaSessionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -15,6 +14,16 @@ class MediaSessionReceiver : BroadcastReceiver() {
                 val sid = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0)
                 val pkg = intent.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME) ?: "unknown"
                 app.registerAppSession(sid, pkg)
+                val label = resolveLabel(context, pkg)
+                if (app.nowPlaying.value.sourceApp.isBlank()) {
+                    app.updateNowPlaying(
+                        app.nowPlaying.value.copy(
+                            sourceApp = label,
+                            packageName = pkg,
+                            isPlaying = true
+                        )
+                    )
+                }
             }
             AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
                 val sid = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0)
@@ -28,7 +37,8 @@ class MediaSessionReceiver : BroadcastReceiver() {
                         title = track,
                         artist = artist,
                         sourceApp = "Spotify",
-                        packageName = "com.spotify.music"
+                        packageName = "com.spotify.music",
+                        hasMediaAccess = true
                     )
                 )
             }
@@ -38,10 +48,38 @@ class MediaSessionReceiver : BroadcastReceiver() {
                     app.nowPlaying.value.copy(
                         isPlaying = playing,
                         sourceApp = "Spotify",
-                        packageName = "com.spotify.music"
+                        packageName = "com.spotify.music",
+                        hasMediaAccess = true
+                    )
+                )
+            }
+            "com.android.music.metachanged",
+            "com.android.music.playstatechanged",
+            "com.maxmpz.audioplayer.TRACK_CHANGED",
+            "com.maxmpz.audioplayer.STATUS_CHANGED" -> {
+                val track = intent.getStringExtra("track")
+                    ?: intent.getStringExtra("title")
+                val artist = intent.getStringExtra("artist")
+                val playing = if (intent.hasExtra("playing")) {
+                    intent.getBooleanExtra("playing", app.nowPlaying.value.isPlaying)
+                } else {
+                    app.nowPlaying.value.isPlaying
+                }
+                val cur = app.nowPlaying.value
+                app.updateNowPlaying(
+                    cur.copy(
+                        title = track ?: cur.title,
+                        artist = artist ?: cur.artist,
+                        isPlaying = playing,
+                        hasMediaAccess = true
                     )
                 )
             }
         }
     }
+
+    private fun resolveLabel(context: Context, pkg: String): String = runCatching {
+        val pm = context.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault(pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() })
 }

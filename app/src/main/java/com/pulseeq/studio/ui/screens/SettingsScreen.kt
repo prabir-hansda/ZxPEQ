@@ -182,9 +182,9 @@ fun SettingsScreen(
                     }
                 )
                 SettingActionRow(
-                    title = "Notification / Media Listener",
-                    subtitle = if (listenerOk) "Connected (Spotify / YT Music / Radio ready)" else "Tap to grant Notification Access",
-                    onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } }
+                    title = "Media Broadcasts & Global Keys",
+                    subtitle = "Safe mode active · No sensitive Notification Access requested",
+                    onClick = { onMessage("Spotify & standard media broadcasts + global keys active!") }
                 )
                 SettingActionRow(
                     title = "Advanced Recognition (ADB / DUMP)",
@@ -210,14 +210,9 @@ fun SettingsScreen(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
-                    ) { Text("Battery", fontSize = 11.sp, color = StudioColors.TextPrimary) }
-                    OutlinedButton(
-                        onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) } },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp)
-                    ) { Text("Overlays", fontSize = 11.sp, color = StudioColors.TextPrimary) }
+                    ) { Text("Battery Optimization Settings", fontSize = 11.sp, color = StudioColors.TextPrimary) }
                 }
             }
         }

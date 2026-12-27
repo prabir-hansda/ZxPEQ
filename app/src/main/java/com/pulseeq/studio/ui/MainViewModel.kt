@@ -358,9 +358,6 @@ class MainViewModel : ViewModel() {
         val handled = MediaMonitorService.instance?.dispatchMediaCommand(cmd) ?: false
         if (!handled) {
             MediaMonitorService.sendGlobalMediaKey(context, cmd)
-            if (!MediaMonitorService.isPermissionGranted(context)) {
-                showMessage("Grant Media Access for full song info & auto-sync")
-            }
         }
     }
 

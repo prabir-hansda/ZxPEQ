@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    <!-- Targeted media-app visibility instead of overbroad QUERY_ALL_PACKAGES -->
+    <!-- Targeted media-app visibility -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -59,16 +59,6 @@
             android:foregroundServiceType="mediaPlayback"
             android:stopWithTask="false" />
 
-        <service
-            android:name=".service.MediaMonitorService"
-            android:exported="true"
-            android:label="@string/notification_listener_label"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
         <receiver
             android:name=".service.BootReceiver"
             android:enabled="true"
@@ -90,6 +80,10 @@
                 <action android:name="com.spotify.music.playbackstatechanged" />
                 <action android:name="com.spotify.music.metadatachanged" />
                 <action android:name="com.spotify.music.queuechanged" />
+                <action android:name="com.android.music.metachanged" />
+                <action android:name="com.android.music.playstatechanged" />
+                <action android:name="com.maxmpz.audioplayer.TRACK_CHANGED" />
+                <action android:name="com.maxmpz.audioplayer.STATUS_CHANGED" />
             </intent-filter>
         </receiver>
 
