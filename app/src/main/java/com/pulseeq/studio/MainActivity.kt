@@ -586,10 +586,12 @@ class MainActivity : ComponentActivity() {
                         },
                         dismissButton = {
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                if (!isDownloading) {
+                                if (dlState is UpdateDownloadState.Error) {
                                     TextButton(onClick = openInBrowser) {
                                         Text("BROWSER", fontFamily = StudioFonts.Mono, color = StudioColors.TextMuted)
                                     }
+                                }
+                                if (!isDownloading) {
                                     TextButton(onClick = { vm.dismissUpdate() }) {
                                         Text("LATER", fontFamily = StudioFonts.Mono, color = StudioColors.TextSecondary)
                                     }

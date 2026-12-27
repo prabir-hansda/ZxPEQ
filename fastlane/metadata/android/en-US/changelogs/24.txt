@@ -1,0 +1,2 @@
+- Streamlined UPDATE AVAILABLE popup to pure in-app download & install (moved Browser link to Error fallback only)
+- Improved GitHub CDN redirect handling with manual header preservation

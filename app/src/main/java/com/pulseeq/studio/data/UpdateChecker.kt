@@ -176,7 +176,7 @@ object UpdateChecker {
         var currentUrl = urlStr
         repeat(MAX_REDIRECTS) {
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = true
+                instanceFollowRedirects = false
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 30_000
