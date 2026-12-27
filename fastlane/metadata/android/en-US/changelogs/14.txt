@@ -1,0 +1,4 @@
+- Signed with proper RSA-4096 release certificate (no longer debug-signed)
+- Removed overbroad permissions (SYSTEM_ALERT_WINDOW, QUERY_ALL_PACKAGES, BLUETOOTH_SCAN, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+- Added targeted <queries> for media apps
+- Added F-Droid reproducible dependenciesInfo exclusion, MIT LICENSE, and Fastlane metadata

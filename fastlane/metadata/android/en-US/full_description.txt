@@ -1,0 +1,15 @@
+ZxPEQ is a vintage 1980s Hi-Fi styled system-wide Android audio equalizer and mastering console — 100% free, open source, zero ads, and zero trackers.
+
+Features:
+- 5, 10, 13, and 21-band Graphic Equalizer with draw-across curve painting and pinch-to-zoom
+- Dual backlit analog meters: real system Volume % and live Music VU energy (Visualizer API)
+- 4-band Parametric EQ (LF / LMF / HMF / HF) with interactive frequency response curve
+- 3D Surround, Bass Boost System (BBS), 3-band Multiband Compressor (XO1/XO2 + 8 presets)
+- Master Limiter, Input Preamp, Dry/Wet Mix, and Stereo L/R Balance
+- Universal auto-detect Cassette Deck for any playing media app
+- 26 built-in presets, custom save/rename/reorder/share/import JSON, backup & restore
+- Automatic per-device profiles (Speaker, Wired, Bluetooth, USB DAC)
+- Smart silent foreground notification (automatically hides when EQ is OFF)
+- Custom bundled retro typography (Audiowide, Michroma, Chakra Petch, Share Tech Mono)
+
+Created & Developed by Prabir Hansda.

@@ -1,0 +1,25 @@
+Categories:
+  - Multimedia
+License: MIT
+AuthorName: Prabir Hansda
+SourceCode: https://github.com/prabir-hansda/ZxPEQ
+IssueTracker: https://github.com/prabir-hansda/ZxPEQ/issues
+Donate: https://paypal.me/PRABIRHANSDA
+
+AutoName: ZxPEQ
+
+RepoType: git
+Repo: https://github.com/prabir-hansda/ZxPEQ.git
+
+Builds:
+  - versionName: 3.9.0
+    versionCode: 14
+    commit: v3.9.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 3.9.0
+CurrentVersionCode: 14
