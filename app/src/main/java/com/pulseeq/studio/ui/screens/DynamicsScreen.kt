@@ -105,8 +105,8 @@ fun DynamicsScreen(
         StudioCard(borderColor = if (preset.peqEnabled) StudioColors.Violet.copy(alpha = 0.5f) else StudioColors.SurfaceStroke) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ModuleToggleHeader(
-                    title = "4-Band Parametric EQ",
-                    subtitle = "LF · LMF · HMF · HF · Drag nodes directly on curve",
+                    title = "4-Band Parametric EQ (PEQ)",
+                    subtitle = "Fine Frequency Shape · Cut/boost exact frequencies (LF/LMF/HMF/HF)",
                     enabled = preset.peqEnabled,
                     accent = StudioColors.Violet,
                     onToggle = onSetPeqEnabled
@@ -210,6 +210,7 @@ fun DynamicsScreen(
         StudioCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Spatial & Bass Enhancer (3D / BBS)", color = StudioColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("BBS = Deep Bass Boost  ·  3D = Wider Stereo Soundstage", color = StudioColors.TextSecondary, fontSize = 11.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         RotaryKnob(
@@ -263,8 +264,8 @@ fun DynamicsScreen(
         StudioCard(borderColor = if (preset.mbcEnabled) StudioColors.AmberDim else StudioColors.SurfaceStroke) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ModuleToggleHeader(
-                    title = "3-Band Multiband Compressor",
-                    subtitle = "Independent Low / Mid / High dynamics with XO1 & XO2",
+                    title = "3-Band Multiband Compressor (MBC)",
+                    subtitle = "Loudness & Punch Control · Balances Low, Mid & High separately",
                     enabled = preset.mbcEnabled,
                     accent = StudioColors.Amber,
                     onToggle = onSetMbcEnabled
@@ -399,8 +400,8 @@ fun DynamicsScreen(
         StudioCard(borderColor = if (preset.limiter.enabled) StudioColors.Emerald.copy(alpha = 0.45f) else StudioColors.SurfaceStroke) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ModuleToggleHeader(
-                    title = "Master Limiter",
-                    subtitle = "Prevents digital clipping & protects headroom",
+                    title = "Master Limiter (LIM)",
+                    subtitle = "Clipping Protection · Keeps loud peaks clean & distortion-free",
                     enabled = preset.limiter.enabled,
                     accent = StudioColors.Emerald,
                     onToggle = { en -> onUpdateLimiter { it.copy(enabled = en) } }
@@ -448,7 +449,7 @@ fun DynamicsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ModuleToggleHeader(
                     title = "Volume & L/R Balance",
-                    subtitle = "Master output trim & left/right channel pan",
+                    subtitle = "Output Trim & Stereo Pan · Shift sound left, center, or right",
                     enabled = settings.volumePluginEnabled,
                     accent = StudioColors.Cyan,
                     onToggle = onToggleVolumePlugin

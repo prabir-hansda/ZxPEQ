@@ -1,0 +1,2 @@
+- Added clear short titles explaining what each DSP module does (PEQ, BBS, 3D, MBC, Limiter, Volume/Balance)
+- All features including 3-Band Multiband Compressor (MBC) with XO1/XO2 & 8 presets remain fully unlocked
