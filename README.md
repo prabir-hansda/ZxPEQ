@@ -54,6 +54,14 @@
 
 ---
 
+## Download & Install
+
+1. Download the latest signed APK from [**GitHub Releases (`v3.9.0`)**](https://github.com/prabir-hansda/ZxPEQ/releases/latest).
+2. If you previously installed an older debug-signed build (`v3.7.0` / `v3.8.0`), **uninstall it once** before installing `v3.9.0` (Android requires matching signatures). All future releases signed with the official `ZxPEQ` RSA-4096 key update seamlessly in-place.
+3. For F-Droid / IzzyOnDroid / Obtainium instructions, see [FDROID_SUBMISSION.md](FDROID_SUBMISSION.md).
+
+---
+
 ## Build from Source
 
 ```bash
