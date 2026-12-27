@@ -69,11 +69,11 @@ data class MbcPreset(
 
 data class LimiterConfig(
     val enabled: Boolean = true,
-    val thresholdDb: Float = -1.5f,
+    val thresholdDb: Float = -0.8f,
     val ratio: Float = 10f,
     val attackMs: Float = 1f,
     val releaseMs: Float = 60f,
-    val postGainDb: Float = 0f
+    val postGainDb: Float = 1.5f
 )
 
 data class AudioPreset(
@@ -83,15 +83,15 @@ data class AudioPreset(
     val isBuiltIn: Boolean = false,
     val bandMode: EqBandMode = EqBandMode.BAND_10,
     val bandGainsDb: List<Float> = List(10) { 0f },
-    val inputGainDb: Float = 0f,
+    val inputGainDb: Float = 1.5f,
     val dryWetMix: Float = 1.0f,
     val peqEnabled: Boolean = false,
     val peqBands: List<PeqBand> = defaultPeqBands(),
-    val bassBoostEnabled: Boolean = false,
-    val bassBoostStrength: Float = 0.35f,
+    val bassBoostEnabled: Boolean = true,
+    val bassBoostStrength: Float = 0.28f,
     val virtualizerEnabled: Boolean = false,
     val virtualizerStrength: Float = 0.30f,
-    val mbcEnabled: Boolean = false,
+    val mbcEnabled: Boolean = true,
     val mbcBands: List<MbcBandConfig> = defaultMbcBands(),
     val limiter: LimiterConfig = LimiterConfig(),
     val volumeGain: Float = 1.0f,
@@ -182,18 +182,18 @@ fun defaultPeqBands(): List<PeqBand> = listOf(
 fun defaultMbcBands(): List<MbcBandConfig> = listOf(
     MbcBandConfig(
         id = 0, label = "Low Band", enabled = true, cutoffHz = 140f,
-        preGainDb = 0f, postGainDb = 1.5f, thresholdDb = -16f, ratio = 4.0f,
-        attackMs = 12f, releaseMs = 140f, kneeWidthDb = 2f
+        preGainDb = 1.5f, postGainDb = 3.5f, thresholdDb = -16f, ratio = 5.0f,
+        attackMs = 3f, releaseMs = 135f, kneeWidthDb = 2f
     ),
     MbcBandConfig(
-        id = 1, label = "Mid Band", enabled = true, cutoffHz = 2400f,
-        preGainDb = 0f, postGainDb = 0.5f, thresholdDb = -18f, ratio = 3.0f,
-        attackMs = 8f, releaseMs = 110f, kneeWidthDb = 2f
+        id = 1, label = "Mid Band", enabled = true, cutoffHz = 2200f,
+        preGainDb = 1.0f, postGainDb = 3.0f, thresholdDb = -16f, ratio = 4.5f,
+        attackMs = 3f, releaseMs = 120f, kneeWidthDb = 2f
     ),
     MbcBandConfig(
         id = 2, label = "High Band", enabled = true, cutoffHz = 20000f,
-        preGainDb = 0f, postGainDb = 1.0f, thresholdDb = -20f, ratio = 3.5f,
-        attackMs = 4f, releaseMs = 90f, kneeWidthDb = 2f
+        preGainDb = 1.0f, postGainDb = 3.2f, thresholdDb = -17f, ratio = 4.5f,
+        attackMs = 2f, releaseMs = 100f, kneeWidthDb = 2f
     )
 )
 

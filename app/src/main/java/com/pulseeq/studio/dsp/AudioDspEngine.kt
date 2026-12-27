@@ -29,7 +29,7 @@ data class DspEngineStatus(
 class AudioDspEngine {
     companion object {
         private const val TAG = "PulseEqDspEngine"
-        private const val PREFERRED_PRIORITY = 100
+        private const val PREFERRED_PRIORITY = Int.MAX_VALUE
     }
 
     private var dynamicsProcessing: DynamicsProcessing? = null
@@ -93,7 +93,7 @@ class AudioDspEngine {
                             else -> 8f
                         }
                         val config = DynamicsProcessing.Config.Builder(
-                            DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
+                            DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                             2,
                             true, targetBandCount,
                             true, 3,
@@ -138,10 +138,14 @@ class AudioDspEngine {
                     }
                 }
 
-                // 3. Auxiliary effects (only create if missing — never leak!)
+                // 3. Auxiliary effects (match high priority with safe fallback so another EQ can't silently steal control!)
                 if (bassBoost == null) {
                     runCatching {
-                        bassBoost = BassBoost(0, sessionId).apply {
+                        bassBoost = try {
+                            BassBoost(PREFERRED_PRIORITY, sessionId)
+                        } catch (_: Throwable) {
+                            BassBoost(0, sessionId)
+                        }.apply {
                             enabled = settings.eqMasterEnabled && preset.bassBoostEnabled
                         }
                     }.onFailure { bassBoost = null }
@@ -149,7 +153,11 @@ class AudioDspEngine {
 
                 if (virtualizer == null) {
                     runCatching {
-                        virtualizer = Virtualizer(0, sessionId).apply {
+                        virtualizer = try {
+                            Virtualizer(PREFERRED_PRIORITY, sessionId)
+                        } catch (_: Throwable) {
+                            Virtualizer(0, sessionId)
+                        }.apply {
                             enabled = settings.eqMasterEnabled && preset.virtualizerEnabled
                         }
                     }.onFailure { virtualizer = null }
@@ -286,6 +294,9 @@ class AudioDspEngine {
                     )
                 )
                 eqOk = true
+                if (!dp.hasControl()) {
+                    err = "Another equalizer is controlling audio — turn off other EQ apps for full effect"
+                }
             } catch (t: Throwable) {
                 err = t.message
                 Log.w(TAG, "Error updating DynamicsProcessing: ${t.message}")
@@ -320,21 +331,40 @@ class AudioDspEngine {
                     legEq.setBandLevel(b.toShort(), mb)
                 }
                 eqOk = true
-                err = "Compat EQ mode active (device HAL)"
+                if (!legEq.hasControl()) {
+                    err = "Another equalizer is controlling audio — turn off other EQ apps for full effect"
+                } else {
+                    err = "Compat EQ mode active (device HAL)"
+                }
             } catch (t: Throwable) {
                 err = t.message
                 Log.w(TAG, "Fallback Equalizer update failed: ${t.message}")
             }
         }
 
-        // 2. Bass Boost (BBS)
+        // 2. Bass Boost (BBS) — combines explicit BBS control + subtle low-EQ reinforcement!
         var bassOk = false
         bassBoost?.let { bb ->
             runCatching {
-                val active = masterOn && preset.bassBoostEnabled
+                val freqs = preset.bandMode.frequencies
+                var lowSum = 0f
+                var lowCnt = 0
+                for (i in freqs.indices) {
+                    if (freqs[i] <= 125f) {
+                        lowSum += preset.bandGainsDb.getOrElse(i) { 0f }
+                        lowCnt++
+                    }
+                }
+                val avgLowBoost = if (lowCnt > 0) (lowSum / lowCnt).coerceAtLeast(0f) else 0f
+                val effectiveStrength = when {
+                    preset.bassBoostEnabled -> (preset.bassBoostStrength + (avgLowBoost / 30f)).coerceIn(0f, 1f)
+                    avgLowBoost >= 3f -> ((avgLowBoost - 2f) / 16f).coerceIn(0f, 0.7f)
+                    else -> 0f
+                }
+                val active = masterOn && effectiveStrength > 0.01f
                 bb.enabled = active
                 if (active && bb.strengthSupported) {
-                    bb.setStrength((preset.bassBoostStrength * wet * 1000f).toInt().coerceIn(0, 1000).toShort())
+                    bb.setStrength((effectiveStrength * wet * 1000f).toInt().coerceIn(0, 1000).toShort())
                 }
                 bassOk = active
             }
@@ -353,15 +383,17 @@ class AudioDspEngine {
             }
         }
 
-        // 4. Loudness Enhancer
+        // 4. Loudness Enhancer — clean instant lift when EQ is ON (just like XEQ!)
         var loudOk = false
         loudnessEnhancer?.let { le ->
             runCatching {
-                val active = masterOn && settings.extendedDynamicMode && preset.inputGainDb > 0f
+                val baseLiftMb = if (settings.extendedDynamicMode) 220f else 0f
+                val preampLiftMb = (preset.inputGainDb * 65f).coerceAtLeast(0f)
+                val targetMb = ((baseLiftMb + preampLiftMb) * wet).toInt().coerceIn(0, 850)
+                val active = masterOn && targetMb > 0
                 le.enabled = active
                 if (active) {
-                    val mB = (preset.inputGainDb * wet * 50f).toInt().coerceIn(0, 600)
-                    le.setTargetGain(mB)
+                    le.setTargetGain(targetMb)
                 }
                 loudOk = active
             }
@@ -422,6 +454,10 @@ class AudioDspEngine {
                 val gain = (preset.bandGainsDb.getOrElse(index) { 0f } * wet).coerceIn(-15f, 15f)
                 val band = DynamicsProcessing.EqBand(masterOn, cutoff.coerceIn(20f, 20000f), gain)
                 dp.setPreEqBandAllChannelsTo(index, band)
+                // Also dynamically reinforce sub-bass hardware BassBoost when moving low bands!
+                if (freqs.getOrElse(index) { 1000f } <= 125f) {
+                    updateBassFast(preset, settings)
+                }
                 return
             }
         }
@@ -471,9 +507,12 @@ class AudioDspEngine {
                 dp.setInputGainbyChannel(0, ((preset.inputGainDb * wet) + volDb + balLeftDb).coerceIn(-30f, 15f))
                 dp.setInputGainbyChannel(1, ((preset.inputGainDb * wet) + volDb + balRightDb).coerceIn(-30f, 15f))
                 loudnessEnhancer?.let { le ->
-                    val active = settings.eqMasterEnabled && settings.extendedDynamicMode && preset.inputGainDb > 0f
+                    val baseLiftMb = if (settings.extendedDynamicMode) 220f else 0f
+                    val preampLiftMb = (preset.inputGainDb * 65f).coerceAtLeast(0f)
+                    val targetMb = ((baseLiftMb + preampLiftMb) * wet).toInt().coerceIn(0, 850)
+                    val active = settings.eqMasterEnabled && targetMb > 0
                     le.enabled = active
-                    if (active) le.setTargetGain((preset.inputGainDb * wet * 50f).toInt().coerceIn(0, 600))
+                    if (active) le.setTargetGain(targetMb)
                 }
                 return
             }
@@ -487,10 +526,25 @@ class AudioDspEngine {
         lastSettings = settings
         val bb = bassBoost ?: return
         runCatching {
-            val active = settings.eqMasterEnabled && preset.bassBoostEnabled
+            val freqs = preset.bandMode.frequencies
+            var lowSum = 0f
+            var lowCnt = 0
+            for (i in freqs.indices) {
+                if (freqs[i] <= 125f) {
+                    lowSum += preset.bandGainsDb.getOrElse(i) { 0f }
+                    lowCnt++
+                }
+            }
+            val avgLowBoost = if (lowCnt > 0) (lowSum / lowCnt).coerceAtLeast(0f) else 0f
+            val effectiveStrength = when {
+                preset.bassBoostEnabled -> (preset.bassBoostStrength + (avgLowBoost / 30f)).coerceIn(0f, 1f)
+                avgLowBoost >= 3f -> ((avgLowBoost - 2f) / 16f).coerceIn(0f, 0.7f)
+                else -> 0f
+            }
+            val active = settings.eqMasterEnabled && effectiveStrength > 0.01f
             bb.enabled = active
             if (active && bb.strengthSupported) {
-                bb.setStrength((preset.bassBoostStrength * preset.dryWetMix.coerceIn(0f, 1f) * 1000f).toInt().coerceIn(0, 1000).toShort())
+                bb.setStrength((effectiveStrength * preset.dryWetMix.coerceIn(0f, 1f) * 1000f).toInt().coerceIn(0, 1000).toShort())
             }
         }
     }

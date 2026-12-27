@@ -12,14 +12,14 @@ RepoType: git
 Repo: https://github.com/prabir-hansda/ZxPEQ.git
 
 Builds:
-  - versionName: 4.2.0
-    versionCode: 19
-    commit: v4.2.0
+  - versionName: 4.3.1
+    versionCode: 21
+    commit: v4.3.1
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 4.2.0
-CurrentVersionCode: 19
+CurrentVersion: 4.3.1
+CurrentVersionCode: 21

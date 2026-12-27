@@ -1,0 +1,4 @@
+- Studio Power & Loudness Tuning (XEQ-style instant punch & clean slight volume lift when ON!)
+- Enabled default warm 3-Band MBC (+3.0..3.5 dB makeup) + Master Limiter (+1.5 dB post, -0.8 dB ceiling) + LoudnessEnhancer (+220 mB base lift + preamp scaling)
+- Dual-Stage Dynamic Bass: boosting 20-125 Hz EQ bands now automatically reinforces hardware BassBoost in real time!
+- Switched DynamicsProcessing to VARIANT_FAVOR_FREQUENCY_RESOLUTION for deep accurate sub-bass while keeping instant zero-latency setPreEqBandAllChannelsTo drag updates

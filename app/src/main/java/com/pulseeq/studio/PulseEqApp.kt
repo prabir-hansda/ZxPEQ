@@ -78,6 +78,23 @@ class PulseEqApp : Application() {
         _workingPreset.value = runCatching { repository.loadWorkingState() }.getOrDefault(BuiltInPresets.all.first())
         _devices.value = runCatching { repository.loadDevices() }.getOrDefault(emptyList())
 
+        // One-time v4.3.0 studio loudness & punch upgrade for existing installs
+        val migPrefs = getSharedPreferences("pulseeq_studio_prefs", MODE_PRIVATE)
+        if (!migPrefs.getBoolean("dsp_tuning_v430", false)) {
+            val cur = _workingPreset.value
+            val boosted = cur.copy(
+                inputGainDb = if (cur.inputGainDb < 1.5f) 1.5f else cur.inputGainDb,
+                bassBoostEnabled = true,
+                bassBoostStrength = if (cur.bassBoostStrength < 0.28f) 0.28f else cur.bassBoostStrength,
+                mbcEnabled = true,
+                mbcBands = com.pulseeq.studio.model.defaultMbcBands(),
+                limiter = com.pulseeq.studio.model.LimiterConfig()
+            )
+            _workingPreset.value = boosted
+            runCatching { repository.saveWorkingState(boosted) }
+            migPrefs.edit().putBoolean("dsp_tuning_v430", true).apply()
+        }
+
         runCatching {
             deviceMonitor = AudioDeviceMonitor(this) { detected ->
                 runCatching {

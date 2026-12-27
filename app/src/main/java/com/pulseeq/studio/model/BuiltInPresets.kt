@@ -7,12 +7,12 @@ object BuiltInPresets {
         name: String,
         category: String,
         gains: List<Float>,
-        bass: Boolean = false,
-        bassStr: Float = 0f,
+        bass: Boolean = true,
+        bassStr: Float = 0.25f,
         virt: Boolean = false,
         virtStr: Float = 0f,
-        mbc: Boolean = false,
-        preamp: Float = 0f
+        mbc: Boolean = true,
+        preamp: Float = 1.5f
     ): AudioPreset = AudioPreset(
         id = id,
         name = name,
