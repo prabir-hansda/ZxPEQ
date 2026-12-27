@@ -2,6 +2,7 @@ package com.pulseeq.studio.dsp
 
 import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing
+import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import android.util.Log
@@ -11,8 +12,8 @@ import com.pulseeq.studio.model.SessionMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.abs
 import kotlin.math.log10
-import kotlin.math.pow
 
 data class DspEngineStatus(
     val attachedSessionId: Int = 0,
@@ -28,16 +29,21 @@ data class DspEngineStatus(
 class AudioDspEngine {
     companion object {
         private const val TAG = "PulseEqDspEngine"
-        private const val PRIORITY = Int.MAX_VALUE / 2
+        private const val PRIORITY = 0 // Standard priority avoids OEM session conflicts
     }
 
     private var dynamicsProcessing: DynamicsProcessing? = null
+    private var legacyEqualizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
     private var loudnessEnhancer: LoudnessEnhancer? = null
 
     private var currentSessionId: Int = -1
     private var currentBandCount: Int = -1
+    private var dpFailedSessionId: Int = -1
+    private var legacyEqFailedSessionId: Int = -1
+    private var isAttaching: Boolean = false
+
     private var lastPreset: AudioPreset? = null
     private var lastSettings: AudioSettings? = null
 
@@ -45,77 +51,118 @@ class AudioDspEngine {
     val status: StateFlow<DspEngineStatus> = _status.asStateFlow()
 
     @Synchronized
-    fun attachToSession(sessionId: Int, packageName: String? = null, preset: AudioPreset, settings: AudioSettings) {
-        val targetBandCount = preset.bandMode.bandCount
-        val needsRecreate = dynamicsProcessing == null || currentSessionId != sessionId || currentBandCount != targetBandCount
-        lastPreset = preset
-        lastSettings = settings
+    fun attachToSession(
+        sessionId: Int,
+        packageName: String? = null,
+        preset: AudioPreset,
+        settings: AudioSettings
+    ) {
+        if (isAttaching) return
+        isAttaching = true
+        try {
+            val targetBandCount = preset.bandMode.bandCount
+            val sessionChanged = currentSessionId != sessionId
+            if (sessionChanged) {
+                dpFailedSessionId = -1
+                legacyEqFailedSessionId = -1
+            }
 
-        if (needsRecreate) {
-            releaseInternal()
-            currentSessionId = sessionId
-            currentBandCount = targetBandCount
-            try {
-                val config = DynamicsProcessing.Config.Builder(
-                    DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
-                    2, // Stereo channels (L, R)
-                    true, targetBandCount,   // Pre-EQ (Graphic EQ)
-                    true, 3,                 // Multiband Compressor (3 bands)
-                    true, 4,                 // Post-EQ (4-band Parametric EQ)
-                    true                     // Master Limiter
-                )
-                    .setPreferredFrameDuration(
-                        when (settings.bufferPrecisionIndex) {
-                            0 -> 10f
-                            2 -> 25f
-                            else -> 15f
+            val hasAnyEngine = dynamicsProcessing != null || legacyEqualizer != null
+            val needsRecreate = sessionChanged ||
+                currentBandCount != targetBandCount ||
+                !hasAnyEngine
+
+            lastPreset = preset
+            lastSettings = settings
+
+            if (needsRecreate) {
+                // Only tear down if session changed or DP band count actually needs rebuild
+                val shouldResetAll = sessionChanged || (dynamicsProcessing != null && currentBandCount != targetBandCount)
+                if (shouldResetAll) {
+                    releaseInternal()
+                }
+                currentSessionId = sessionId
+                currentBandCount = targetBandCount
+
+                // 1. Try DynamicsProcessing first (full Pre-EQ + MBC + Post-EQ + Limiter)
+                if (dynamicsProcessing == null && dpFailedSessionId != sessionId) {
+                    try {
+                        val config = DynamicsProcessing.Config.Builder(
+                            DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                            2,
+                            true, targetBandCount,
+                            true, 3,
+                            true, 4,
+                            true
+                        )
+                            .setPreferredFrameDuration(
+                                when (settings.bufferPrecisionIndex) {
+                                    0 -> 10f
+                                    2 -> 25f
+                                    else -> 15f
+                                }
+                            )
+                            .build()
+
+                        dynamicsProcessing = DynamicsProcessing(PRIORITY, sessionId, config).apply {
+                            enabled = settings.eqMasterEnabled
                         }
-                    )
-                    .build()
-
-                dynamicsProcessing = DynamicsProcessing(PRIORITY, sessionId, config).apply {
-                    enabled = settings.eqMasterEnabled
+                        dpFailedSessionId = -1
+                        // Release legacy fallback if DP succeeded
+                        runCatching { legacyEqualizer?.release() }
+                        legacyEqualizer = null
+                    } catch (t: Throwable) {
+                        Log.w(TAG, "DynamicsProcessing unavailable on session $sessionId: ${t.message}; falling back to hardware Equalizer")
+                        dynamicsProcessing = null
+                        dpFailedSessionId = sessionId
+                    }
                 }
-            } catch (t: Throwable) {
-                Log.w(TAG, "DynamicsProcessing unavailable on session $sessionId: ${t.message}")
-                dynamicsProcessing = null
-                _status.value = _status.value.copy(
-                    attachedSessionId = sessionId,
-                    activePackage = packageName,
-                    dpActive = false,
-                    lastError = "Hardware/OS audio session restricted (${t.javaClass.simpleName})"
-                )
+
+                // 2. Automatic universal fallback to android.media.audiofx.Equalizer
+                if (dynamicsProcessing == null && legacyEqualizer == null && legacyEqFailedSessionId != sessionId) {
+                    try {
+                        legacyEqualizer = Equalizer(PRIORITY, sessionId).apply {
+                            enabled = settings.eqMasterEnabled
+                        }
+                        Log.i(TAG, "Fallback Equalizer attached on session $sessionId (${legacyEqualizer?.numberOfBands} bands)")
+                    } catch (t: Throwable) {
+                        Log.w(TAG, "Fallback Equalizer unavailable on session $sessionId: ${t.message}")
+                        legacyEqualizer = null
+                        legacyEqFailedSessionId = sessionId
+                    }
+                }
+
+                // 3. Auxiliary effects (only create if missing — never leak!)
+                if (bassBoost == null) {
+                    runCatching {
+                        bassBoost = BassBoost(PRIORITY, sessionId).apply {
+                            enabled = settings.eqMasterEnabled && preset.bassBoostEnabled
+                        }
+                    }.onFailure { bassBoost = null }
+                }
+
+                if (virtualizer == null) {
+                    runCatching {
+                        virtualizer = Virtualizer(PRIORITY, sessionId).apply {
+                            enabled = settings.eqMasterEnabled && preset.virtualizerEnabled
+                        }
+                    }.onFailure { virtualizer = null }
+                }
+
+                if (loudnessEnhancer == null) {
+                    runCatching {
+                        loudnessEnhancer = LoudnessEnhancer(sessionId).apply {
+                            enabled = settings.eqMasterEnabled && settings.volumePluginEnabled
+                        }
+                    }.onFailure { loudnessEnhancer = null }
+                }
             }
 
-            try {
-                bassBoost = BassBoost(PRIORITY, sessionId).apply {
-                    enabled = settings.eqMasterEnabled && preset.bassBoostEnabled
-                }
-            } catch (t: Throwable) {
-                Log.w(TAG, "BassBoost init skipped: ${t.message}")
-                bassBoost = null
-            }
-
-            try {
-                virtualizer = Virtualizer(PRIORITY, sessionId).apply {
-                    enabled = settings.eqMasterEnabled && preset.virtualizerEnabled
-                }
-            } catch (t: Throwable) {
-                Log.w(TAG, "Virtualizer init skipped: ${t.message}")
-                virtualizer = null
-            }
-
-            try {
-                loudnessEnhancer = LoudnessEnhancer(sessionId).apply {
-                    enabled = settings.eqMasterEnabled && settings.volumePluginEnabled
-                }
-            } catch (t: Throwable) {
-                Log.w(TAG, "LoudnessEnhancer init skipped: ${t.message}")
-                loudnessEnhancer = null
-            }
+            // NEVER recursively call attachToSession from here!
+            applyInternal(preset, settings, packageName)
+        } finally {
+            isAttaching = false
         }
-
-        applyAll(preset, settings, packageName)
     }
 
     @Synchronized
@@ -128,24 +175,36 @@ class AudioDspEngine {
             SessionMode.APP_SESSION -> if (currentSessionId >= 0) currentSessionId else 0
         }
 
-        if (dynamicsProcessing == null || currentBandCount != preset.bandMode.bandCount ||
-            (settings.sessionMode == SessionMode.GLOBAL_MIX && currentSessionId != 0)
-        ) {
+        val sessionMismatch = (settings.sessionMode == SessionMode.GLOBAL_MIX && currentSessionId != 0) ||
+            currentSessionId < 0
+        val dpNeedsBandRebuild = dynamicsProcessing != null && currentBandCount != preset.bandMode.bandCount
+        val noEngineYet = (dynamicsProcessing == null && dpFailedSessionId != targetSession) ||
+            (dynamicsProcessing == null && legacyEqualizer == null && legacyEqFailedSessionId != targetSession)
+
+        if (!isAttaching && (sessionMismatch || dpNeedsBandRebuild || noEngineYet)) {
             attachToSession(targetSession, packageName, preset, settings)
             return
         }
 
+        applyInternal(preset, settings, packageName)
+    }
+
+    private fun applyInternal(
+        preset: AudioPreset,
+        settings: AudioSettings,
+        packageName: String?
+    ) {
         val masterOn = settings.eqMasterEnabled
         val wet = preset.dryWetMix.coerceIn(0f, 1f)
-        var dpOk = false
+        var eqOk = false
         var err: String? = null
 
-        // 1. DynamicsProcessing: InputGain, Pre-EQ (Graphic), MBC, Post-EQ (PEQ), Limiter
-        dynamicsProcessing?.let { dp ->
+        // 1A. Primary: DynamicsProcessing
+        val dp = dynamicsProcessing
+        if (dp != null) {
             try {
                 dp.enabled = masterOn
 
-                // Stereo volume & balance per channel (0=L, 1=R)
                 val volDb = if (settings.volumePluginEnabled) {
                     val v = preset.volumeGain.coerceIn(0.05f, 1.5f)
                     (20f * log10(v)).coerceIn(-24f, 6f)
@@ -159,28 +218,25 @@ class AudioDspEngine {
                     dp.setInputGainbyChannel(ch, inGain.coerceIn(-30f, 15f))
                 }
 
-                // Pre-EQ (Graphic EQ: 5 / 10 / 13 / 21 bands)
                 val bandCount = preset.bandMode.bandCount
                 val preEq = DynamicsProcessing.Eq(true, masterOn, bandCount)
                 val freqs = preset.bandMode.frequencies
                 for (i in 0 until bandCount) {
                     val cutoff = if (i < freqs.size - 1) {
                         kotlin.math.sqrt(freqs[i] * freqs[i + 1])
-                    } else {
-                        20000f
-                    }
+                    } else 20000f
                     val gain = (preset.bandGainsDb.getOrElse(i) { 0f } * wet).coerceIn(-15f, 15f)
                     preEq.setBand(i, DynamicsProcessing.EqBand(true, cutoff.coerceIn(20f, 20000f), gain))
                 }
                 dp.setPreEqAllChannelsTo(preEq)
 
-                // MBC (3-Band Multiband Compressor)
                 val mbcOn = masterOn && preset.mbcEnabled
                 val mbc = DynamicsProcessing.Mbc(true, mbcOn, 3)
                 for (i in 0 until 3) {
-                    val cfg = preset.mbcBands.getOrNull(i)
-                    if (cfg != null) {
-                        val band = DynamicsProcessing.MbcBand(
+                    val cfg = preset.mbcBands.getOrNull(i) ?: continue
+                    mbc.setBand(
+                        i,
+                        DynamicsProcessing.MbcBand(
                             cfg.enabled && mbcOn,
                             cfg.cutoffHz.coerceIn(40f, 20000f),
                             cfg.attackMs.coerceIn(0.5f, 200f),
@@ -193,79 +249,108 @@ class AudioDspEngine {
                             (cfg.preGainDb * wet).coerceIn(-12f, 12f),
                             (cfg.postGainDb * wet).coerceIn(-12f, 12f)
                         )
-                        mbc.setBand(i, band)
-                    }
+                    )
                 }
                 dp.setMbcAllChannelsTo(mbc)
 
-                // Post-EQ (4-Band Parametric EQ)
                 val peqOn = masterOn && preset.peqEnabled
                 val postEq = DynamicsProcessing.Eq(true, peqOn, 4)
                 for (i in 0 until 4) {
-                    val pb = preset.peqBands.getOrNull(i)
-                    if (pb != null) {
-                        val gain = if (pb.enabled) (pb.gainDb * wet).coerceIn(-15f, 15f) else 0f
-                        postEq.setBand(
-                            i,
-                            DynamicsProcessing.EqBand(pb.enabled && peqOn, pb.freqHz.coerceIn(20f, 20000f), gain)
-                        )
-                    }
+                    val pb = preset.peqBands.getOrNull(i) ?: continue
+                    val gain = if (pb.enabled) (pb.gainDb * wet).coerceIn(-15f, 15f) else 0f
+                    postEq.setBand(
+                        i,
+                        DynamicsProcessing.EqBand(pb.enabled && peqOn, pb.freqHz.coerceIn(20f, 20000f), gain)
+                    )
                 }
                 dp.setPostEqAllChannelsTo(postEq)
 
-                // Master Limiter
                 val lim = preset.limiter
                 val limOn = masterOn && lim.enabled
-                val limiter = DynamicsProcessing.Limiter(
-                    true,
-                    limOn,
-                    0, // linkGroup
-                    lim.attackMs.coerceIn(0.5f, 100f),
-                    lim.releaseMs.coerceIn(5f, 300f),
-                    lim.ratio.coerceIn(1f, 20f),
-                    lim.thresholdDb.coerceIn(-30f, 0f),
-                    (lim.postGainDb * wet).coerceIn(-12f, 12f)
+                dp.setLimiterAllChannelsTo(
+                    DynamicsProcessing.Limiter(
+                        true,
+                        limOn,
+                        0,
+                        lim.attackMs.coerceIn(0.5f, 100f),
+                        lim.releaseMs.coerceIn(5f, 300f),
+                        lim.ratio.coerceIn(1f, 20f),
+                        lim.thresholdDb.coerceIn(-30f, 0f),
+                        (lim.postGainDb * wet).coerceIn(-12f, 12f)
+                    )
                 )
-                dp.setLimiterAllChannelsTo(limiter)
-                dpOk = true
+                eqOk = true
             } catch (t: Throwable) {
                 err = t.message
                 Log.w(TAG, "Error updating DynamicsProcessing: ${t.message}")
             }
         }
 
+        // 1B. Fallback: universal hardware Equalizer (maps 5/10/13/21 bands smoothly!)
+        val legEq = legacyEqualizer
+        if (!eqOk && legEq != null) {
+            try {
+                legEq.enabled = masterOn
+                val range = legEq.bandLevelRange
+                val minMb = range[0].toInt()
+                val maxMb = range[1].toInt()
+                val hwBands = legEq.numberOfBands.toInt()
+                val srcFreqs = preset.bandMode.frequencies
+                val srcGains = preset.bandGainsDb
+                for (b in 0 until hwBands) {
+                    val centerHz = legEq.getCenterFreq(b.toShort()) / 1000f
+                    // Nearest + linear log blend from preset bands
+                    var nearestIdx = 0
+                    var bestDist = Float.MAX_VALUE
+                    for (s in srcFreqs.indices) {
+                        val d = abs(kotlin.math.ln(centerHz.coerceAtLeast(10f)) - kotlin.math.ln(srcFreqs[s].coerceAtLeast(10f)))
+                        if (d < bestDist) {
+                            bestDist = d
+                            nearestIdx = s
+                        }
+                    }
+                    val targetDb = (srcGains.getOrElse(nearestIdx) { 0f } + preset.inputGainDb * 0.4f) * wet
+                    val mb = (targetDb * 100f).toInt().coerceIn(minMb, maxMb).toShort()
+                    legEq.setBandLevel(b.toShort(), mb)
+                }
+                eqOk = true
+                err = "Compat EQ mode active (device HAL)"
+            } catch (t: Throwable) {
+                err = t.message
+                Log.w(TAG, "Fallback Equalizer update failed: ${t.message}")
+            }
+        }
+
         // 2. Bass Boost (BBS)
         var bassOk = false
         bassBoost?.let { bb ->
-            try {
+            runCatching {
                 val active = masterOn && preset.bassBoostEnabled
                 bb.enabled = active
                 if (active && bb.strengthSupported) {
                     bb.setStrength((preset.bassBoostStrength * wet * 1000f).toInt().coerceIn(0, 1000).toShort())
                 }
                 bassOk = active
-            } catch (_: Throwable) {
             }
         }
 
         // 3. 3D Virtualizer
         var virtOk = false
         virtualizer?.let { vz ->
-            try {
+            runCatching {
                 val active = masterOn && preset.virtualizerEnabled
                 vz.enabled = active
                 if (active && vz.strengthSupported) {
                     vz.setStrength((preset.virtualizerStrength * wet * 1000f).toInt().coerceIn(0, 1000).toShort())
                 }
                 virtOk = active
-            } catch (_: Throwable) {
             }
         }
 
-        // 4. Loudness Enhancer (extra extended dynamic headroom boost)
+        // 4. Loudness Enhancer
         var loudOk = false
         loudnessEnhancer?.let { le ->
-            try {
+            runCatching {
                 val active = masterOn && settings.extendedDynamicMode && preset.inputGainDb > 0f
                 le.enabled = active
                 if (active) {
@@ -273,18 +358,27 @@ class AudioDspEngine {
                     le.setTargetGain(mB)
                 }
                 loudOk = active
-            } catch (_: Throwable) {
             }
         }
 
         val activeNodes = buildList {
             if (masterOn) {
-                add("${preset.bandMode.bandCount}B-EQ")
-                if (preset.peqEnabled) add("PEQ")
-                if (preset.bassBoostEnabled) add("BBS")
-                if (preset.virtualizerEnabled) add("3D")
-                if (preset.mbcEnabled) add("MBC")
-                if (preset.limiter.enabled) add("LIM")
+                if (dynamicsProcessing != null) {
+                    add("${preset.bandMode.bandCount}B-EQ")
+                    if (preset.peqEnabled) add("PEQ")
+                    if (preset.bassBoostEnabled) add("BBS")
+                    if (preset.virtualizerEnabled) add("3D")
+                    if (preset.mbcEnabled) add("MBC")
+                    if (preset.limiter.enabled) add("LIM")
+                } else if (legacyEqualizer != null) {
+                    add("HW-EQ")
+                    if (preset.bassBoostEnabled) add("BBS")
+                    if (preset.virtualizerEnabled) add("3D")
+                } else {
+                    if (preset.bassBoostEnabled) add("BBS")
+                    if (preset.virtualizerEnabled) add("3D")
+                    if (isEmpty()) add("Standby")
+                }
             } else {
                 add("Bypassed")
             }
@@ -293,7 +387,7 @@ class AudioDspEngine {
         _status.value = DspEngineStatus(
             attachedSessionId = currentSessionId.coerceAtLeast(0),
             activePackage = packageName,
-            dpActive = dpOk,
+            dpActive = eqOk,
             bassActive = bassOk,
             virtualizerActive = virtOk,
             loudnessActive = loudOk,
@@ -306,12 +400,14 @@ class AudioDspEngine {
     fun recoverIfNeeded() {
         val preset = lastPreset ?: return
         val settings = lastSettings ?: return
-        if (!settings.autoRecovery) return
-        if (dynamicsProcessing == null) {
+        if (!settings.autoRecovery || isAttaching) return
+        if (dynamicsProcessing == null && legacyEqualizer == null) {
             val sid = if (settings.sessionMode == SessionMode.GLOBAL_MIX) 0 else currentSessionId.coerceAtLeast(0)
-            attachToSession(sid, _status.value.activePackage, preset, settings)
+            if (dpFailedSessionId != sid || legacyEqFailedSessionId != sid) {
+                attachToSession(sid, _status.value.activePackage, preset, settings)
+            }
         } else {
-            applyAll(preset, settings)
+            applyInternal(preset, settings, _status.value.activePackage)
         }
     }
 
@@ -320,15 +416,19 @@ class AudioDspEngine {
         releaseInternal()
         currentSessionId = -1
         currentBandCount = -1
+        dpFailedSessionId = -1
+        legacyEqFailedSessionId = -1
         _status.value = DspEngineStatus(pipelineSummary = "Stopped")
     }
 
     private fun releaseInternal() {
         runCatching { dynamicsProcessing?.release() }
+        runCatching { legacyEqualizer?.release() }
         runCatching { bassBoost?.release() }
         runCatching { virtualizer?.release() }
         runCatching { loudnessEnhancer?.release() }
         dynamicsProcessing = null
+        legacyEqualizer = null
         bassBoost = null
         virtualizer = null
         loudnessEnhancer = null
