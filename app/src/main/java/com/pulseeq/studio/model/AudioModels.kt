@@ -69,11 +69,11 @@ data class MbcPreset(
 
 data class LimiterConfig(
     val enabled: Boolean = true,
-    val thresholdDb: Float = -0.8f,
+    val thresholdDb: Float = -1.5f,
     val ratio: Float = 10f,
-    val attackMs: Float = 1f,
-    val releaseMs: Float = 60f,
-    val postGainDb: Float = 1.5f
+    val attackMs: Float = 2f,
+    val releaseMs: Float = 75f,
+    val postGainDb: Float = 0.0f
 )
 
 data class AudioPreset(
@@ -182,18 +182,18 @@ fun defaultPeqBands(): List<PeqBand> = listOf(
 fun defaultMbcBands(): List<MbcBandConfig> = listOf(
     MbcBandConfig(
         id = 0, label = "Low Band", enabled = true, cutoffHz = 140f,
-        preGainDb = 1.5f, postGainDb = 3.5f, thresholdDb = -16f, ratio = 5.0f,
-        attackMs = 3f, releaseMs = 135f, kneeWidthDb = 2f
+        preGainDb = 1.0f, postGainDb = 2.4f, thresholdDb = -16f, ratio = 4.0f,
+        attackMs = 6f, releaseMs = 150f, kneeWidthDb = 3f
     ),
     MbcBandConfig(
         id = 1, label = "Mid Band", enabled = true, cutoffHz = 2200f,
-        preGainDb = 1.0f, postGainDb = 3.0f, thresholdDb = -16f, ratio = 4.5f,
-        attackMs = 3f, releaseMs = 120f, kneeWidthDb = 2f
+        preGainDb = 0.5f, postGainDb = 2.0f, thresholdDb = -17f, ratio = 3.5f,
+        attackMs = 5f, releaseMs = 135f, kneeWidthDb = 3f
     ),
     MbcBandConfig(
         id = 2, label = "High Band", enabled = true, cutoffHz = 20000f,
-        preGainDb = 1.0f, postGainDb = 3.2f, thresholdDb = -17f, ratio = 4.5f,
-        attackMs = 2f, releaseMs = 100f, kneeWidthDb = 2f
+        preGainDb = 0.5f, postGainDb = 2.2f, thresholdDb = -18f, ratio = 3.5f,
+        attackMs = 4f, releaseMs = 120f, kneeWidthDb = 3f
     )
 )
 

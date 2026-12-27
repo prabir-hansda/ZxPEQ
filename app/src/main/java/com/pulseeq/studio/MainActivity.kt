@@ -99,9 +99,31 @@ class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        if (results[Manifest.permission.RECORD_AUDIO] == true) {
+        if (results[Manifest.permission.RECORD_AUDIO] == true &&
+            PulseEqApp.instance.isUiVisible &&
+            PulseEqApp.instance.settings.value.eqMasterEnabled
+        ) {
             PulseEqApp.instance.levelMeter.start(0)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val app = PulseEqApp.instance
+        app.isUiVisible = true
+        if (app.settings.value.eqMasterEnabled &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            app.levelMeter.start(0)
+        }
+    }
+
+    override fun onStop() {
+        PulseEqApp.instance.isUiVisible = false
+        // Pause Visualizer in background to eliminate AudioFlinger & Bluetooth capture jitter
+        PulseEqApp.instance.levelMeter.stop()
+        super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

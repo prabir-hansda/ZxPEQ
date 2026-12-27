@@ -55,6 +55,9 @@ class PulseEqApp : Application() {
     private val _activeAudioSessions = MutableStateFlow<Map<Int, String>>(emptyMap())
     val activeAudioSessions: StateFlow<Map<Int, String>> = _activeAudioSessions.asStateFlow()
 
+    @Volatile
+    var isUiVisible: Boolean = false
+
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var savePresetJob: Job? = null
 
@@ -93,6 +96,18 @@ class PulseEqApp : Application() {
             _workingPreset.value = boosted
             runCatching { repository.saveWorkingState(boosted) }
             migPrefs.edit().putBoolean("dsp_tuning_v430", true).apply()
+        }
+
+        // One-time v4.3.2 clean headroom & zero-glitch mastering upgrade for existing installs
+        if (!migPrefs.getBoolean("dsp_glitchfix_v432", false)) {
+            val cur = _workingPreset.value
+            val clean = cur.copy(
+                mbcBands = com.pulseeq.studio.model.defaultMbcBands(),
+                limiter = com.pulseeq.studio.model.LimiterConfig()
+            )
+            _workingPreset.value = clean
+            runCatching { repository.saveWorkingState(clean) }
+            migPrefs.edit().putBoolean("dsp_glitchfix_v432", true).apply()
         }
 
         runCatching {

@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class EqualizerService : Service() {
@@ -77,8 +78,10 @@ class EqualizerService : Service() {
             else app.activeAudioSessions.value.keys.firstOrNull() ?: 0
             app.dspEngine.attachToSession(sid, null, app.workingPreset.value, app.settings.value)
         }
+        // Start live VU Visualizer only when UI is actually visible to prevent background AudioFlinger jitter
         runCatching {
-            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            if (app.isUiVisible &&
+                checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
             ) {
                 app.levelMeter.start(0)
@@ -88,7 +91,7 @@ class EqualizerService : Service() {
         scope.launch {
             combine(app.workingPreset, app.settings) { preset, settings ->
                 preset.name to settings.eqMasterEnabled
-            }.collect { (name, enabled) ->
+            }.distinctUntilChanged().collect { (name, enabled) ->
                 if (enabled) {
                     val nm = getSystemService(NotificationManager::class.java)
                     nm.notify(NOTIFICATION_ID, buildNotification(name, true))

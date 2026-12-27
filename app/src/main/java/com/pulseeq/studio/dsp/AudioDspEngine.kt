@@ -40,6 +40,8 @@ class AudioDspEngine {
 
     private var currentSessionId: Int = -1
     private var currentBandCount: Int = -1
+    private var currentFrameMs: Float = -1f
+    private var lastRecoverMs: Long = 0L
     private var dpFailedSessionId: Int = -1
     private var legacyEqFailedSessionId: Int = -1
     private var isAttaching: Boolean = false
@@ -61,6 +63,7 @@ class AudioDspEngine {
         isAttaching = true
         try {
             val targetBandCount = preset.bandMode.bandCount
+            val targetFrameMs = frameDurationMs(settings.bufferPrecisionIndex)
             val sessionChanged = currentSessionId != sessionId
             if (sessionChanged) {
                 dpFailedSessionId = -1
@@ -70,28 +73,26 @@ class AudioDspEngine {
             val hasAnyEngine = dynamicsProcessing != null || legacyEqualizer != null
             val needsRecreate = sessionChanged ||
                 currentBandCount != targetBandCount ||
+                (dynamicsProcessing != null && currentFrameMs != targetFrameMs) ||
                 !hasAnyEngine
 
             lastPreset = preset
             lastSettings = settings
 
             if (needsRecreate) {
-                // Only tear down if session changed or DP band count actually needs rebuild
-                val shouldResetAll = sessionChanged || (dynamicsProcessing != null && currentBandCount != targetBandCount)
+                // Only tear down if session changed or DP config (band count / frame duration) actually needs rebuild
+                val shouldResetAll = sessionChanged ||
+                    (dynamicsProcessing != null && (currentBandCount != targetBandCount || currentFrameMs != targetFrameMs))
                 if (shouldResetAll) {
                     releaseInternal()
                 }
                 currentSessionId = sessionId
                 currentBandCount = targetBandCount
+                currentFrameMs = targetFrameMs
 
-                // 1. Try DynamicsProcessing first (low-latency TIME_RESOLUTION for instant live response!)
+                // 1. Try DynamicsProcessing first (safe FFT frame durations prevent buffer underruns/glitches!)
                 if (dynamicsProcessing == null && dpFailedSessionId != sessionId) {
                     try {
-                        val frameMs = when (settings.bufferPrecisionIndex) {
-                            0 -> 5f
-                            2 -> 15f
-                            else -> 8f
-                        }
                         val config = DynamicsProcessing.Config.Builder(
                             DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                             2,
@@ -100,7 +101,7 @@ class AudioDspEngine {
                             true, 4,
                             true
                         )
-                            .setPreferredFrameDuration(frameMs)
+                            .setPreferredFrameDuration(targetFrameMs)
                             .build()
 
                         dynamicsProcessing = try {
@@ -191,11 +192,13 @@ class AudioDspEngine {
 
         val sessionMismatch = (settings.sessionMode == SessionMode.GLOBAL_MIX && currentSessionId != 0) ||
             currentSessionId < 0
-        val dpNeedsBandRebuild = dynamicsProcessing != null && currentBandCount != preset.bandMode.bandCount
+        val targetFrameMs = frameDurationMs(settings.bufferPrecisionIndex)
+        val dpNeedsRebuild = dynamicsProcessing != null &&
+            (currentBandCount != preset.bandMode.bandCount || currentFrameMs != targetFrameMs)
         val noEngineYet = (dynamicsProcessing == null && dpFailedSessionId != targetSession) ||
             (dynamicsProcessing == null && legacyEqualizer == null && legacyEqFailedSessionId != targetSession)
 
-        if (!isAttaching && (sessionMismatch || dpNeedsBandRebuild || noEngineYet)) {
+        if (!isAttaching && (sessionMismatch || dpNeedsRebuild || noEngineYet)) {
             attachToSession(targetSession, packageName, preset, settings)
             return
         }
@@ -253,15 +256,15 @@ class AudioDspEngine {
                         DynamicsProcessing.MbcBand(
                             cfg.enabled && mbcOn,
                             cfg.cutoffHz.coerceIn(40f, 20000f),
-                            cfg.attackMs.coerceIn(0.5f, 200f),
-                            cfg.releaseMs.coerceIn(10f, 500f),
-                            cfg.ratio.coerceIn(1f, 20f),
+                            cfg.attackMs.coerceIn(2f, 200f),
+                            cfg.releaseMs.coerceIn(40f, 500f),
+                            cfg.ratio.coerceIn(1f, 12f),
                             cfg.thresholdDb.coerceIn(-60f, 0f),
                             cfg.kneeWidthDb.coerceIn(0f, 20f),
                             cfg.noiseGateDb.coerceIn(-120f, -20f),
                             cfg.expanderRatio.coerceIn(1f, 10f),
-                            (cfg.preGainDb * wet).coerceIn(-12f, 12f),
-                            (cfg.postGainDb * wet).coerceIn(-12f, 12f)
+                            (cfg.preGainDb * wet).coerceIn(-12f, 6f),
+                            (cfg.postGainDb * wet).coerceIn(-12f, 6f)
                         )
                     )
                 }
@@ -286,11 +289,11 @@ class AudioDspEngine {
                         true,
                         limOn,
                         0,
-                        lim.attackMs.coerceIn(0.5f, 100f),
-                        lim.releaseMs.coerceIn(5f, 300f),
+                        lim.attackMs.coerceIn(2f, 100f),
+                        lim.releaseMs.coerceIn(50f, 300f),
                         lim.ratio.coerceIn(1f, 20f),
-                        lim.thresholdDb.coerceIn(-30f, 0f),
-                        (lim.postGainDb * wet).coerceIn(-12f, 12f)
+                        lim.thresholdDb.coerceIn(-30f, -0.5f),
+                        (lim.postGainDb * wet).coerceIn(-12f, 0f)
                     )
                 )
                 eqOk = true
@@ -357,8 +360,8 @@ class AudioDspEngine {
                 }
                 val avgLowBoost = if (lowCnt > 0) (lowSum / lowCnt).coerceAtLeast(0f) else 0f
                 val effectiveStrength = when {
-                    preset.bassBoostEnabled -> (preset.bassBoostStrength + (avgLowBoost / 30f)).coerceIn(0f, 1f)
-                    avgLowBoost >= 3f -> ((avgLowBoost - 2f) / 16f).coerceIn(0f, 0.7f)
+                    preset.bassBoostEnabled -> (preset.bassBoostStrength + (avgLowBoost / 36f)).coerceIn(0f, 0.85f)
+                    avgLowBoost >= 3f -> ((avgLowBoost - 2f) / 18f).coerceIn(0f, 0.6f)
                     else -> 0f
                 }
                 val active = masterOn && effectiveStrength > 0.01f
@@ -383,13 +386,13 @@ class AudioDspEngine {
             }
         }
 
-        // 4. Loudness Enhancer — clean instant lift when EQ is ON (just like XEQ!)
+        // 4. Loudness Enhancer — gentle headroom-safe lift when EQ is ON (zero clipping/glitch!)
         var loudOk = false
         loudnessEnhancer?.let { le ->
             runCatching {
-                val baseLiftMb = if (settings.extendedDynamicMode) 220f else 0f
-                val preampLiftMb = (preset.inputGainDb * 65f).coerceAtLeast(0f)
-                val targetMb = ((baseLiftMb + preampLiftMb) * wet).toInt().coerceIn(0, 850)
+                val baseLiftMb = if (settings.extendedDynamicMode) 80f else 0f
+                val preampLiftMb = (preset.inputGainDb * 25f).coerceAtLeast(0f)
+                val targetMb = ((baseLiftMb + preampLiftMb) * wet).toInt().coerceIn(0, 280)
                 val active = masterOn && targetMb > 0
                 le.enabled = active
                 if (active) {
@@ -507,9 +510,9 @@ class AudioDspEngine {
                 dp.setInputGainbyChannel(0, ((preset.inputGainDb * wet) + volDb + balLeftDb).coerceIn(-30f, 15f))
                 dp.setInputGainbyChannel(1, ((preset.inputGainDb * wet) + volDb + balRightDb).coerceIn(-30f, 15f))
                 loudnessEnhancer?.let { le ->
-                    val baseLiftMb = if (settings.extendedDynamicMode) 220f else 0f
-                    val preampLiftMb = (preset.inputGainDb * 65f).coerceAtLeast(0f)
-                    val targetMb = ((baseLiftMb + preampLiftMb) * wet).toInt().coerceIn(0, 850)
+                    val baseLiftMb = if (settings.extendedDynamicMode) 80f else 0f
+                    val preampLiftMb = (preset.inputGainDb * 25f).coerceAtLeast(0f)
+                    val targetMb = ((baseLiftMb + preampLiftMb) * wet).toInt().coerceIn(0, 280)
                     val active = settings.eqMasterEnabled && targetMb > 0
                     le.enabled = active
                     if (active) le.setTargetGain(targetMb)
@@ -537,8 +540,8 @@ class AudioDspEngine {
             }
             val avgLowBoost = if (lowCnt > 0) (lowSum / lowCnt).coerceAtLeast(0f) else 0f
             val effectiveStrength = when {
-                preset.bassBoostEnabled -> (preset.bassBoostStrength + (avgLowBoost / 30f)).coerceIn(0f, 1f)
-                avgLowBoost >= 3f -> ((avgLowBoost - 2f) / 16f).coerceIn(0f, 0.7f)
+                preset.bassBoostEnabled -> (preset.bassBoostStrength + (avgLowBoost / 36f)).coerceIn(0f, 0.85f)
+                avgLowBoost >= 3f -> ((avgLowBoost - 2f) / 18f).coerceIn(0f, 0.6f)
                 else -> 0f
             }
             val active = settings.eqMasterEnabled && effectiveStrength > 0.01f
@@ -568,14 +571,33 @@ class AudioDspEngine {
         val preset = lastPreset ?: return
         val settings = lastSettings ?: return
         if (!settings.autoRecovery || isAttaching) return
-        if (dynamicsProcessing == null && legacyEqualizer == null) {
+        val now = System.currentTimeMillis()
+        if (now - lastRecoverMs < 2000L) return
+
+        val dp = dynamicsProcessing
+        val legEq = legacyEqualizer
+        if (dp == null && legEq == null) {
             val sid = if (settings.sessionMode == SessionMode.GLOBAL_MIX) 0 else currentSessionId.coerceAtLeast(0)
             if (dpFailedSessionId != sid || legacyEqFailedSessionId != sid) {
+                lastRecoverMs = now
                 attachToSession(sid, _status.value.activePackage, preset, settings)
             }
-        } else {
+            return
+        }
+
+        // Only touch live DSP buffers if enabled state actually drifted — NEVER click/glitch an active song!
+        val expectedOn = settings.eqMasterEnabled
+        val actualOn = runCatching { dp?.enabled ?: legEq?.enabled ?: false }.getOrDefault(false)
+        if (actualOn != expectedOn) {
+            lastRecoverMs = now
             applyInternal(preset, settings, _status.value.activePackage)
         }
+    }
+
+    private fun frameDurationMs(bufferPrecisionIndex: Int): Float = when (bufferPrecisionIndex) {
+        0 -> 10f
+        2 -> 25f
+        else -> 20f
     }
 
     @Synchronized
@@ -583,6 +605,7 @@ class AudioDspEngine {
         releaseInternal()
         currentSessionId = -1
         currentBandCount = -1
+        currentFrameMs = -1f
         dpFailedSessionId = -1
         legacyEqFailedSessionId = -1
         _status.value = DspEngineStatus(pipelineSummary = "Stopped")

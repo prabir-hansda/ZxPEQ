@@ -1,0 +1,5 @@
+- Eliminated audio glitching/crackling during music playback and Bluetooth streaming
+- Increased DynamicsProcessing FFT frame duration (10ms / 20ms / 25ms) to stop buffer underruns
+- Stopped live DSP buffer re-application on unrelated playback callbacks (added recoverIfNeeded() cooldown + state check)
+- Cleaned up mastering gain staging (Limiter ceiling -1.5 dB / 0 dB postGain, warm MBC, gentler LoudnessEnhancer) to prevent digital clipping
+- Paused background Visualizer capture when app is not visible and added distinctUntilChanged() on notification updates

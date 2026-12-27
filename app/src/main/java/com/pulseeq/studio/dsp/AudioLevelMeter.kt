@@ -68,7 +68,7 @@ class AudioLevelMeter {
 
                         override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {}
                     },
-                    (Visualizer.getMaxCaptureRate() * 0.65f).toInt().coerceAtLeast(10000),
+                    (Visualizer.getMaxCaptureRate() * 0.40f).toInt().coerceAtLeast(6000),
                     true,
                     false
                 )
