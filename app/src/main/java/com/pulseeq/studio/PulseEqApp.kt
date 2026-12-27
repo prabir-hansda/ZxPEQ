@@ -10,9 +10,15 @@ import com.pulseeq.studio.model.AudioSettings
 import com.pulseeq.studio.model.BuiltInPresets
 import com.pulseeq.studio.model.DeviceProfile
 import com.pulseeq.studio.model.MediaTrackInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 class PulseEqApp : Application() {
 
@@ -48,6 +54,17 @@ class PulseEqApp : Application() {
 
     private val _activeAudioSessions = MutableStateFlow<Map<Int, String>>(emptyMap())
     val activeAudioSessions: StateFlow<Map<Int, String>> = _activeAudioSessions.asStateFlow()
+
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var savePresetJob: Job? = null
+
+    private fun persistWorkingPresetDebounced(preset: AudioPreset) {
+        savePresetJob?.cancel()
+        savePresetJob = ioScope.launch {
+            delay(280L)
+            runCatching { repository.saveWorkingState(preset) }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -114,8 +131,48 @@ class PulseEqApp : Application() {
     fun updateWorkingPreset(transform: (AudioPreset) -> AudioPreset) {
         val next = transform(_workingPreset.value)
         _workingPreset.value = next
-        repository.saveWorkingState(next)
         dspEngine.applyAll(next, _settings.value)
+        persistWorkingPresetDebounced(next)
+    }
+
+    fun setBandGainFast(index: Int, gainDb: Float) {
+        val cur = _workingPreset.value
+        val nextGains = cur.bandGainsDb.toMutableList()
+        if (index !in nextGains.indices) return
+        nextGains[index] = gainDb.coerceIn(-15f, 15f)
+        val next = cur.copy(bandGainsDb = nextGains)
+        _workingPreset.value = next
+        dspEngine.updateSingleBandFast(index, next, _settings.value)
+        persistWorkingPresetDebounced(next)
+    }
+
+    fun setPreampFast(db: Float) {
+        val next = _workingPreset.value.copy(inputGainDb = db.coerceIn(-12f, 12f))
+        _workingPreset.value = next
+        dspEngine.updatePreampFast(next, _settings.value)
+        persistWorkingPresetDebounced(next)
+    }
+
+    fun setBassFast(enabled: Boolean? = null, strength: Float? = null) {
+        val cur = _workingPreset.value
+        val next = cur.copy(
+            bassBoostEnabled = enabled ?: cur.bassBoostEnabled,
+            bassBoostStrength = (strength ?: cur.bassBoostStrength).coerceIn(0f, 1f)
+        )
+        _workingPreset.value = next
+        dspEngine.updateBassFast(next, _settings.value)
+        persistWorkingPresetDebounced(next)
+    }
+
+    fun setVirtualizerFast(enabled: Boolean? = null, strength: Float? = null) {
+        val cur = _workingPreset.value
+        val next = cur.copy(
+            virtualizerEnabled = enabled ?: cur.virtualizerEnabled,
+            virtualizerStrength = (strength ?: cur.virtualizerStrength).coerceIn(0f, 1f)
+        )
+        _workingPreset.value = next
+        dspEngine.updateVirtualizerFast(next, _settings.value)
+        persistWorkingPresetDebounced(next)
     }
 
     fun applyPreset(preset: AudioPreset) {

@@ -1,0 +1,4 @@
+- Instant zero-latency real-time EQ updates while dragging sliders (setPreEqBandAllChannelsTo direct single-band fast path)
+- Switched DynamicsProcessing to VARIANT_FAVOR_TIME_RESOLUTION with lower frame duration (5ms / 8ms / 15ms)
+- Debounced JSON persistence off the UI thread (280ms async on Dispatchers.IO) for silky 60-120 FPS drags
+- Higher effect priority (100, fallback 0) so ZxPEQ takes immediate live control over audio output

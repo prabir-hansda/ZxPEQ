@@ -111,13 +111,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun setBandGain(index: Int, gainDb: Float) {
-        app.updateWorkingPreset { p ->
-            val next = p.bandGainsDb.toMutableList()
-            if (index in next.indices) {
-                next[index] = gainDb.coerceIn(-15f, 15f)
-            }
-            p.copy(bandGainsDb = next)
-        }
+        app.setBandGainFast(index, gainDb)
     }
 
     fun flatEq() {
@@ -127,7 +121,7 @@ class MainViewModel : ViewModel() {
         showMessage("EQ flattened to 0 dB")
     }
 
-    fun setInputGain(db: Float) = app.updateWorkingPreset { it.copy(inputGainDb = db.coerceIn(-12f, 12f)) }
+    fun setInputGain(db: Float) = app.setPreampFast(db)
     fun setDryWetMix(mix: Float) = app.updateWorkingPreset { it.copy(dryWetMix = mix.coerceIn(0f, 1f)) }
     fun setPeqEnabled(enabled: Boolean) = app.updateWorkingPreset { it.copy(peqEnabled = enabled) }
 
@@ -137,23 +131,9 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    fun setBassBoost(enabled: Boolean? = null, strength: Float? = null) {
-        app.updateWorkingPreset {
-            it.copy(
-                bassBoostEnabled = enabled ?: it.bassBoostEnabled,
-                bassBoostStrength = (strength ?: it.bassBoostStrength).coerceIn(0f, 1f)
-            )
-        }
-    }
+    fun setBassBoost(enabled: Boolean? = null, strength: Float? = null) = app.setBassFast(enabled, strength)
 
-    fun setVirtualizer(enabled: Boolean? = null, strength: Float? = null) {
-        app.updateWorkingPreset {
-            it.copy(
-                virtualizerEnabled = enabled ?: it.virtualizerEnabled,
-                virtualizerStrength = (strength ?: it.virtualizerStrength).coerceIn(0f, 1f)
-            )
-        }
-    }
+    fun setVirtualizer(enabled: Boolean? = null, strength: Float? = null) = app.setVirtualizerFast(enabled, strength)
 
     fun setMbcEnabled(enabled: Boolean) = app.updateWorkingPreset { it.copy(mbcEnabled = enabled) }
 
