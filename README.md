@@ -39,8 +39,8 @@
   - Auto-detects Speaker, Wired, Bluetooth, USB DAC and auto-switches linked presets.
 - **Smart Foreground Notification**
   - Shows silently while EQ is **ON** (`Turn Off EQ` quick button). Automatically disappears when EQ is **OFF**.
-- **Built-in GitHub Auto-Update Checker**
-  - Automatically checks `prabir-hansda/ZxPEQ` GitHub Releases on launch and shows a retro **Update Available** popup when a newer version is released. Also available manually under **SETUP → Check for Updates**.
+- **Built-in GitHub In-App Auto-Updater**
+  - Automatically checks `prabir-hansda/ZxPEQ` GitHub Releases on launch and shows a retro **Update Available** popup with **one-tap in-app APK download & install** (live MB/`%` progress bar, Cancel/Retry, auto-resume after allowing unknown apps, and Browser fallback). Also available manually under **SETUP → Check for Updates**.
 
 ---
 
@@ -56,9 +56,10 @@
 
 ## Download & Install
 
-1. Download the latest signed APK from [**GitHub Releases (`v3.9.0`)**](https://github.com/prabir-hansda/ZxPEQ/releases/latest).
-2. If you previously installed an older debug-signed build (`v3.7.0` / `v3.8.0`), **uninstall it once** before installing `v3.9.0` (Android requires matching signatures). All future releases signed with the official `ZxPEQ` RSA-4096 key update seamlessly in-place.
-3. For F-Droid / IzzyOnDroid / Obtainium instructions, see [FDROID_SUBMISSION.md](FDROID_SUBMISSION.md).
+1. Download the latest signed APK from [**GitHub Releases (`v4.4.0`)**](https://github.com/prabir-hansda/ZxPEQ/releases/latest).
+2. Starting from **`v4.4.0`**, future updates can be **downloaded and installed directly inside ZxPEQ** from the `UPDATE AVAILABLE` popup.
+3. If you previously installed an older debug-signed build (`v3.7.0` / `v3.8.0`), **uninstall it once** before installing. All releases signed with the official `ZxPEQ` RSA-4096 key update seamlessly in-place.
+4. For F-Droid / IzzyOnDroid / Obtainium instructions, see [FDROID_SUBMISSION.md](FDROID_SUBMISSION.md).
 
 ---
 
