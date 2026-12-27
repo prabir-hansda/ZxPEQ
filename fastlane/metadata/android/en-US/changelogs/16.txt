@@ -1,0 +1,3 @@
+- Fixed instant launch crash on Android 12/13/14/15/16 fresh installs
+- Added safe guards for Bluetooth device discovery, foreground service start, system volume broadcast receiver (RECEIVER_EXPORTED), and Visualizer permission check
+- Expanded R8/ProGuard keep rules for ViewModel, DSP engine, and UpdateChecker

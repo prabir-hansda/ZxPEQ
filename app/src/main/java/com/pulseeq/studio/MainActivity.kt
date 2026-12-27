@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (perms.isNotEmpty()) {
-            permissionLauncher.launch(perms.toTypedArray())
+            runCatching { permissionLauncher.launch(perms.toTypedArray()) }
         }
 
         val initSettings = PulseEqApp.instance.settings.value
@@ -160,16 +160,20 @@ class MainActivity : ComponentActivity() {
                 DisposableEffect(audioManager) {
                     val receiver = object : BroadcastReceiver() {
                         override fun onReceive(ctx: Context?, intent: Intent?) {
-                            val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                            systemVolumeLevel = cur.toFloat() / max.toFloat()
+                            runCatching {
+                                val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                                systemVolumeLevel = cur.toFloat() / max.toFloat()
+                            }
                         }
                     }
                     val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-                    } else {
-                        context.registerReceiver(receiver, filter)
+                    runCatching {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                        } else {
+                            context.registerReceiver(receiver, filter)
+                        }
                     }
                     onDispose { runCatching { context.unregisterReceiver(receiver) } }
                 }

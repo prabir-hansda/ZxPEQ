@@ -56,40 +56,43 @@ class PulseEqApp : Application() {
         dspEngine = AudioDspEngine()
         levelMeter = AudioLevelMeter()
 
-        _settings.value = repository.loadSettings()
-        _customPresets.value = repository.loadCustomPresets()
-        _workingPreset.value = repository.loadWorkingState()
-        _devices.value = repository.loadDevices()
+        _settings.value = runCatching { repository.loadSettings() }.getOrDefault(AudioSettings())
+        _customPresets.value = runCatching { repository.loadCustomPresets() }.getOrDefault(emptyList())
+        _workingPreset.value = runCatching { repository.loadWorkingState() }.getOrDefault(BuiltInPresets.all.first())
+        _devices.value = runCatching { repository.loadDevices() }.getOrDefault(emptyList())
 
-        deviceMonitor = AudioDeviceMonitor(this) { detected ->
-            _activeDeviceId.value = detected.id
-            val existing = _devices.value.toMutableList()
-            val idx = existing.indexOfFirst { it.id == detected.id }
-            val updatedList = if (idx >= 0) {
-                existing.mapIndexed { i, d -> d.copy(isConnected = i == idx) }
-            } else {
-                existing.map { it.copy(isConnected = false) } +
-                    DeviceProfile(
-                        id = detected.id,
-                        displayName = detected.name,
-                        kind = detected.kind,
-                        linkedPresetId = null,
-                        isConnected = true
-                    )
-            }
-            _devices.value = updatedList
-            repository.saveDevices(updatedList)
+        runCatching {
+            deviceMonitor = AudioDeviceMonitor(this) { detected ->
+                runCatching {
+                    _activeDeviceId.value = detected.id
+                    val existing = _devices.value.toMutableList()
+                    val idx = existing.indexOfFirst { it.id == detected.id }
+                    val updatedList = if (idx >= 0) {
+                        existing.mapIndexed { i, d -> d.copy(isConnected = i == idx) }
+                    } else {
+                        existing.map { it.copy(isConnected = false) } +
+                            DeviceProfile(
+                                id = detected.id,
+                                displayName = detected.name,
+                                kind = detected.kind,
+                                linkedPresetId = null,
+                                isConnected = true
+                            )
+                    }
+                    _devices.value = updatedList
+                    repository.saveDevices(updatedList)
 
-            // Auto-switch preset linked to this newly active device
-            val linkedId = updatedList.firstOrNull { it.id == detected.id }?.linkedPresetId
-            if (linkedId != null && linkedId != _settings.value.activePresetId) {
-                val target = (BuiltInPresets.all + _customPresets.value).firstOrNull { it.id == linkedId }
-                if (target != null) {
-                    applyPreset(target)
+                    val linkedId = updatedList.firstOrNull { it.id == detected.id }?.linkedPresetId
+                    if (linkedId != null && linkedId != _settings.value.activePresetId) {
+                        val target = (BuiltInPresets.all + _customPresets.value).firstOrNull { it.id == linkedId }
+                        if (target != null) {
+                            applyPreset(target)
+                        }
+                    }
                 }
             }
+            deviceMonitor.start()
         }
-        deviceMonitor.start()
     }
 
     fun updateSettings(transform: (AudioSettings) -> AudioSettings) {

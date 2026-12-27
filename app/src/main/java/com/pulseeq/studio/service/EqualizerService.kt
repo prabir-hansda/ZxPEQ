@@ -55,21 +55,35 @@ class EqualizerService : Service() {
             app.workingPreset.value.name,
             app.settings.value.eqMasterEnabled
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        val fgStarted = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        }.isSuccess
+        if (!fgStarted) {
+            stopSelf()
+            return
         }
 
-        // Attach audio engine & live music VU meter right away
-        val sid = if (app.settings.value.sessionMode == SessionMode.GLOBAL_MIX) 0
-        else app.activeAudioSessions.value.keys.firstOrNull() ?: 0
-        app.dspEngine.attachToSession(sid, null, app.workingPreset.value, app.settings.value)
-        app.levelMeter.start(0)
+        // Attach audio engine & live music VU meter safely
+        runCatching {
+            val sid = if (app.settings.value.sessionMode == SessionMode.GLOBAL_MIX) 0
+            else app.activeAudioSessions.value.keys.firstOrNull() ?: 0
+            app.dspEngine.attachToSession(sid, null, app.workingPreset.value, app.settings.value)
+        }
+        runCatching {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                app.levelMeter.start(0)
+            }
+        }
 
         scope.launch {
             combine(app.workingPreset, app.settings) { preset, settings ->
@@ -185,11 +199,13 @@ class EqualizerService : Service() {
         const val ACTION_RECOVER = "com.zxpeq.app.ACTION_RECOVER"
 
         fun start(context: Context) {
-            val intent = Intent(context, EqualizerService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            runCatching {
+                val intent = Intent(context, EqualizerService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
             }
         }
     }
