@@ -1,0 +1,25 @@
+{
+  "id": "zxpeq",
+  "name": "ZxPEQ",
+  "description": "Retro 1980s Hi-Fi styled system-wide Android audio equalizer and mastering console with 5-21 band EQ, 4-band PEQ, 3-band MBC, Bass Boost, 3D Surround, Master Limiter, dual analog VU meters, and built-in GitHub in-app updater. Zero ads and zero trackers.",
+  "icon": "https://raw.githubusercontent.com/prabir-hansda/ZxPEQ/refs/heads/main/fastlane/metadata/android/en-US/images/icon.png",
+  "version": "v4.4.1",
+  "latestVersion": "v4.4.1",
+  "downloadUrl": "https://github.com/prabir-hansda/ZxPEQ/releases/latest",
+  "repoUrl": "https://github.com/prabir-hansda/ZxPEQ",
+  "githubRepo": "prabir-hansda/ZxPEQ",
+  "releaseKeyword": "release",
+  "packageName": "com.zxpeq.app",
+  "category": "Music",
+  "platform": "Android",
+  "size": "3.4 MB",
+  "author": "Prabir Hansda",
+  "screenshots": [
+    "https://raw.githubusercontent.com/prabir-hansda/ZxPEQ/refs/heads/main/screenshots/1.png",
+    "https://raw.githubusercontent.com/prabir-hansda/ZxPEQ/refs/heads/main/screenshots/2.png",
+    "https://raw.githubusercontent.com/prabir-hansda/ZxPEQ/refs/heads/main/screenshots/3.png",
+    "https://raw.githubusercontent.com/prabir-hansda/ZxPEQ/refs/heads/main/screenshots/4.png",
+    "https://raw.githubusercontent.com/prabir-hansda/ZxPEQ/refs/heads/main/screenshots/5.png",
+    "https://raw.githubusercontent.com/prabir-hansda/ZxPEQ/refs/heads/main/screenshots/6.png"
+  ]
+}
