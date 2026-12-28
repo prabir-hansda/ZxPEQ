@@ -19,6 +19,21 @@
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_eq_console.png" width="240" alt="EQ Console" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_rack_peq.png" width="240" alt="Parametric EQ & 3D/BBS Rack" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_rack_mbc_limiter.png" width="240" alt="3-Band MBC & Master Limiter" />
+</p>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_tapes_presets.png" width="240" alt="Presets & Devices" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_setup_settings.png" width="240" alt="Audio Engine Settings" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_setup_about.png" width="240" alt="Updates, Backup & About" />
+</p>
+
+---
+
 ## Features
 
 - **Retro 80s Hi-Fi Hardware UI** — Walnut wood side cheeks, brushed bronze anodized faceplates, brass corner screws, warm tungsten amber & phosphor green CRT scope, custom `ZxPEQ` photorealistic launcher icon & smooth animated splash screen.
