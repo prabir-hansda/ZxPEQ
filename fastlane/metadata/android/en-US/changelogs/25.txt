@@ -1,0 +1,3 @@
+- Added tap-to-fine-adjust numeric dialog on all rotary knobs (exact typing, +/- step nudge, Reset)
+- Added floating live value balloons above rotary knobs and EQ ladder faders while dragging
+- Fixed Buffer Precision UI label to match actual DSP engine durations (10 ms / 20 ms / 25 ms)

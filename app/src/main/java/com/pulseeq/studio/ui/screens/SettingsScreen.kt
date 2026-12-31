@@ -148,7 +148,7 @@ fun SettingsScreen(
 
                 Text("Buffer Precision (Low-Frequency Accuracy)", fontSize = 12.sp, color = StudioColors.TextPrimary)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("10 ms", "15 ms", "25 ms").forEachIndexed { idx, lbl ->
+                    listOf("10 ms", "20 ms", "25 ms").forEachIndexed { idx, lbl ->
                         val sel = settings.bufferPrecisionIndex == idx
                         FilterChip(
                             selected = sel,

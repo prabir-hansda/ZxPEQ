@@ -21,8 +21,8 @@ android {
         applicationId = "com.zxpeq.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 24
-        versionName = "4.4.1"
+        versionCode = 25
+        versionName = "4.5.0"
     }
 
     // F-Droid requirement: exclude encrypted Google dependency metadata block from APK

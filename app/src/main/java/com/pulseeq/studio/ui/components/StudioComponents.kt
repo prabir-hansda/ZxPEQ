@@ -31,13 +31,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -397,7 +412,10 @@ fun ModuleToggleHeader(
 }
 
 /**
- * Knurled brushed-aluminum retro rotary knob with glowing scale arc & double-tap reset.
+ * Knurled brushed-aluminum retro rotary knob with:
+ * - Glowing scale arc & double-tap reset
+ * - Floating value balloon above the thumb while dragging
+ * - Tap the value readout to open the exact numeric Fine-Adjust dialog
  */
 @Composable
 fun RotaryKnob(
@@ -419,6 +437,8 @@ fun RotaryKnob(
     val norm by animateFloatAsState(rawNorm, spring(stiffness = Spring.StiffnessHigh), label = "knobNorm")
     val latestValue by rememberUpdatedState(value)
     val latestOnChange by rememberUpdatedState(onValueChange)
+    var isDragging by remember { mutableStateOf(false) }
+    var showFineDialog by remember { mutableStateOf(false) }
     val startAngle = 135f
     val sweepTotal = 270f
 
@@ -439,7 +459,11 @@ fun RotaryKnob(
                 }
                 .pointerInput(enabled, min, max) {
                     if (!enabled) return@pointerInput
-                    detectDragGestures { change, dragAmount ->
+                    detectDragGestures(
+                        onDragStart = { isDragging = true },
+                        onDragEnd = { isDragging = false },
+                        onDragCancel = { isDragging = false }
+                    ) { change, dragAmount ->
                         change.consume()
                         val deltaNorm = (-dragAmount.y + dragAmount.x * 0.4f) / 160f
                         val next = (latestValue + deltaNorm * (max - min)).coerceIn(min, max)
@@ -448,6 +472,30 @@ fun RotaryKnob(
                 },
             contentAlignment = Alignment.Center
         ) {
+            if (isDragging && enabled) {
+                Popup(
+                    alignment = Alignment.TopCenter,
+                    offset = IntOffset(0, -86),
+                    properties = PopupProperties(focusable = false)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xF2120E0B))
+                            .border(1.2.dp, accentColor, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = valueText,
+                            color = accentColor,
+                            fontSize = 11.sp,
+                            fontFamily = StudioFonts.Mono,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val strokeW = this.size.minDimension * 0.075f
                 val pad = strokeW * 1.35f
@@ -548,7 +596,11 @@ fun RotaryKnob(
             fontSize = 10.sp,
             fontFamily = StudioFonts.Mono,
             fontWeight = FontWeight.Bold,
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .clickable(enabled = enabled) { showFineDialog = true }
+                .padding(horizontal = 4.dp, vertical = 1.dp)
         )
         Text(
             text = label.uppercase(),
@@ -560,6 +612,172 @@ fun RotaryKnob(
             overflow = TextOverflow.Ellipsis
         )
     }
+
+    if (showFineDialog && enabled) {
+        FineAdjustDialog(
+            label = label,
+            value = value,
+            valueRange = valueRange,
+            valueText = valueText,
+            defaultValue = defaultValue,
+            accentColor = accentColor,
+            onDismiss = { showFineDialog = false },
+            onApply = { next ->
+                latestOnChange(next.coerceIn(min, max))
+                showFineDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun FineAdjustDialog(
+    label: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    valueText: String,
+    defaultValue: Float?,
+    accentColor: Color,
+    onDismiss: () -> Unit,
+    onApply: (Float) -> Unit
+) {
+    val isPercent = valueText.trim().endsWith("%") && valueRange.start >= 0f && valueRange.endInclusive <= 1.01f
+    val isHz = valueText.contains("Hz", ignoreCase = true) || valueText.trim().endsWith("k", ignoreCase = true)
+    val scale = if (isPercent) 100f else 1f
+    val dispMin = valueRange.start * scale
+    val dispMax = valueRange.endInclusive * scale
+    val step = when {
+        isPercent -> 1f
+        isHz && value >= 1000f -> 50f
+        isHz -> 10f
+        (dispMax - dispMin) <= 10f -> 0.05f
+        (dispMax - dispMin) <= 30f -> 0.5f
+        else -> 1f
+    }
+    val decimals = when {
+        step < 0.1f -> 2
+        step < 1f -> 1
+        else -> 0
+    }
+    fun formatNum(v: Float): String = if (decimals == 0) "${v.roundToInt()}" else String.format("%.${decimals}f", v)
+
+    var textVal by remember(value) { mutableStateOf(formatNum(value * scale)) }
+    val parsedDisp = textVal.toFloatOrNull()?.coerceIn(dispMin, dispMax) ?: (value * scale)
+    val unitLabel = when {
+        isPercent -> "%"
+        isHz -> "Hz"
+        valueText.contains("dB", ignoreCase = true) -> "dB"
+        valueText.contains("ms", ignoreCase = true) -> "ms"
+        valueText.contains(":") -> "ratio"
+        else -> ""
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = StudioColors.SurfaceCard,
+        title = {
+            Column {
+                Text(
+                    text = "FINE ADJUST",
+                    fontSize = 10.sp,
+                    fontFamily = StudioFonts.Mono,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    color = accentColor
+                )
+                Text(
+                    text = label.uppercase(),
+                    fontSize = 16.sp,
+                    fontFamily = StudioFonts.Display,
+                    color = StudioColors.VuCream
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Range: ${formatNum(dispMin)} .. ${formatNum(dispMax)}${if (unitLabel.isNotEmpty()) " $unitLabel" else ""}",
+                    fontSize = 10.sp,
+                    fontFamily = StudioFonts.Mono,
+                    color = StudioColors.TextSecondary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val next = (parsedDisp - step).coerceIn(dispMin, dispMax)
+                            textVal = formatNum(next)
+                        },
+                        modifier = Modifier.size(44.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("−", fontSize = 20.sp, color = StudioColors.VuCream)
+                    }
+                    OutlinedTextField(
+                        value = textVal,
+                        onValueChange = { raw ->
+                            val cleaned = raw.filter { it.isDigit() || it == '.' || it == '-' }
+                            textVal = cleaned
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        suffix = if (unitLabel.isNotEmpty()) {
+                            { Text(unitLabel, fontSize = 11.sp, fontFamily = StudioFonts.Mono, color = accentColor) }
+                        } else null,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            unfocusedBorderColor = StudioColors.SurfaceStroke,
+                            focusedTextColor = StudioColors.VuCream,
+                            unfocusedTextColor = StudioColors.VuCream,
+                            cursorColor = accentColor
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val next = (parsedDisp + step).coerceIn(dispMin, dispMax)
+                            textVal = formatNum(next)
+                        },
+                        modifier = Modifier.size(44.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text("+", fontSize = 20.sp, color = StudioColors.VuCream)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val out = (parsedDisp / scale).coerceIn(valueRange.start, valueRange.endInclusive)
+                    onApply(out)
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    contentColor = StudioColors.Obsidian
+                )
+            ) {
+                Text("APPLY", fontFamily = StudioFonts.Mono, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (defaultValue != null) {
+                    TextButton(onClick = { textVal = formatNum(defaultValue * scale) }) {
+                        Text("RESET", fontFamily = StudioFonts.Mono, color = StudioColors.Amber)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("CANCEL", fontFamily = StudioFonts.Mono, color = StudioColors.TextSecondary)
+                }
+            }
+        }
+    )
 }
 
 @Composable
@@ -635,6 +853,7 @@ fun InteractiveRetroEqBank(
     val latestCount by rememberUpdatedState(frequencies.size)
     val latestOnGain by rememberUpdatedState(onSetBandGain)
     val latestOnZoom by rememberUpdatedState(onPinchZoom)
+    var activeBandIdx by remember { mutableIntStateOf(-1) }
 
     // Smooth animated gains per band
     val animatedGains = gainsDb.mapIndexed { idx, g ->
@@ -708,13 +927,21 @@ fun InteractiveRetroEqBank(
                     if (!enabled) return@pointerInput
                     var lastIdx = -1
                     detectDragGestures(
-                        onDragEnd = { lastIdx = -1 }
+                        onDragEnd = {
+                            lastIdx = -1
+                            activeBandIdx = -1
+                        },
+                        onDragCancel = {
+                            lastIdx = -1
+                            activeBandIdx = -1
+                        }
                     ) { change, _ ->
                         change.consume()
                         val cnt = latestCount.coerceAtLeast(1)
                         val idx = ((change.position.x / size.width.toFloat()) * cnt).toInt().coerceIn(0, cnt - 1)
                         val norm = 1f - (change.position.y / size.height.toFloat()).coerceIn(0f, 1f)
                         val db = ((norm * 30f - 15f).coerceIn(-15f, 15f) * 2f).roundToInt() / 2f
+                        activeBandIdx = idx
                         if (idx != lastIdx || abs(db - latestGains.getOrElse(idx) { 0f }) >= 0.5f) {
                             onHaptic(abs(db) < 0.1f)
                             lastIdx = idx
@@ -723,6 +950,36 @@ fun InteractiveRetroEqBank(
                     }
                 }
         ) {
+            if (activeBandIdx in frequencies.indices && enabled) {
+                val bFreq = formatFreq(frequencies[activeBandIdx])
+                val bGain = gainsDb.getOrElse(activeBandIdx) { 0f }
+                val bColor = when {
+                    bGain > 0.2f -> StudioColors.Cyan
+                    bGain < -0.2f -> StudioColors.Amber
+                    else -> StudioColors.VuCream
+                }
+                Popup(
+                    alignment = Alignment.TopCenter,
+                    offset = IntOffset(0, -78),
+                    properties = PopupProperties(focusable = false)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xF2120E0B))
+                            .border(1.2.dp, bColor, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "$bFreq Hz  ·  ${String.format("%+.1f dB", bGain)}",
+                            color = bColor,
+                            fontSize = 11.sp,
+                            fontFamily = StudioFonts.Mono,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
             Canvas(modifier = Modifier.fillMaxSize().padding(vertical = 10.dp)) {
                 val cnt = frequencies.size.coerceAtLeast(1)
                 val slotW = size.width / cnt

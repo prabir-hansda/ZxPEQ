@@ -41,7 +41,7 @@
   - **Left Meter (`VOLUME`)** — Tracks live Android `STREAM_MUSIC` volume (drag directly to adjust).
   - **Right Meter (`MUSIC VU`)** — Reacts live to actual playing music amplitude via Android's `Visualizer` API with studio soft-knee calibration.
 - **5 / 10 / 13 / 21-Band Graphic EQ**
-  - Segmented LED ladder bars with smooth **draw-across-to-paint** curve gesture, **pinch-to-zoom**, double-tap reset, vertical zoom, expand/collapse, and Dry/Wet `MIX` ring.
+  - Segmented LED ladder bars with smooth **draw-across-to-paint** curve gesture, **pinch-to-zoom**, double-tap reset, floating live drag value balloons, tap-to-fine-adjust numeric dialog on all rotary knobs, vertical zoom, expand/collapse, and Dry/Wet `MIX` ring.
 - **Full Mastering Rack (`RACK`)**
   - **4-Band Parametric EQ (LF / LMF / HMF / HF)** with draggable Ultracurve response editor.
   - **3D Surround & Bass Boost System (BBS)** with toggles & rotary strength knobs.
@@ -71,7 +71,7 @@
 
 ## Download & Install
 
-1. Download the latest signed APK from [**GitHub Releases (`v4.4.1`)**](https://github.com/prabir-hansda/ZxPEQ/releases/latest).
+1. Download the latest signed APK from [**GitHub Releases (`v4.5.0`)**](https://github.com/prabir-hansda/ZxPEQ/releases/latest).
 2. Starting from **`v4.4.1`**, updates download and install cleanly **inside ZxPEQ** via the `UPDATE AVAILABLE` popup (with `BROWSER` only shown if a download error occurs).
 3. If you previously installed an older debug-signed build (`v3.7.0` / `v3.8.0`), **uninstall it once** before installing. All releases signed with the official `ZxPEQ` RSA-4096 key update seamlessly in-place.
 4. For F-Droid / IzzyOnDroid / Obtainium instructions, see [FDROID_SUBMISSION.md](FDROID_SUBMISSION.md).

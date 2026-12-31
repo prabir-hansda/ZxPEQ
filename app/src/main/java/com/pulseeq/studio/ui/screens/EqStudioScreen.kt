@@ -354,7 +354,7 @@ fun EqStudioScreen(
 
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "DRAW ACROSS TO PAINT CURVE · PINCH TO ZOOM · DOUBLE-TAP RESET",
+                    text = "DRAW CURVE · PINCH ZOOM · DOUBLE-TAP RESET · TAP KNOB VALUE",
                     fontSize = 8.sp,
                     fontFamily = StudioFonts.Mono,
                     letterSpacing = 0.5.sp,
